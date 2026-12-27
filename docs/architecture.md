@@ -37,6 +37,13 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Strengths and weaknesses:** a committed key fails the check before it is merged; the scanner itself is part of the supply chain: its GitHub Action was hijacked in March 2026, so it is installed from a pinned, checksum-verified release.
 - **What goes wrong:** a new vulnerability in a dependency turns a previously green check red without any code change; visible as a red check naming the package.
 
+## Shared quality gate and CodeQL
+
+- **Purpose:** the gate checks scripts and workflows on every pull request: format, types, complexity, coverage of changed lines, pinned actions, commit hygiene. CodeQL looks for security weaknesses in the same code.
+- **Why:** all projects load one version of the gate from [quality-gate](https://github.com/attentionmatters-dev/quality-gate) instead of keeping copies that drift apart; CodeQL is free for public repositories and needs no server.
+- **Strengths and weaknesses:** an improvement is made once and reaches every project as a pull request; a mistake in the gate reaches every project too, so each project pins a commit and tests the next version first.
+- **What goes wrong:** a new version finds something the old one did not; visible as a red check on the Dependabot pull request, while `main` keeps the old version.
+
 ## k3s on a Hetzner Cloud server
 
 - **Purpose:** the Kubernetes cluster on which the platform's applications run: one server with k3s, created and destroyed from `infra/hetzner` ([ADR-0009](architecture/adr/0009-k3s-on-hetzner-cloud.md), [ADR-0015](architecture/adr/0015-k3s-server-provisioning-and-access.md)).

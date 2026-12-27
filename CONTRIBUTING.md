@@ -48,7 +48,7 @@ A story is done when:
 
 ## Local development
 
-Run the same checks as CI before every commit:
+Run the same checks as CI before every commit (they need the tools of `requirements-dev.txt`, uv included):
 
 ```
 tools/check.sh

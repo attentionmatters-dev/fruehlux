@@ -6,7 +6,7 @@
 # (tools/gate.sh), which covers the given range, by default origin/main..HEAD.
 #
 # The infrastructure checks need terraform, checkov and trivy (install them with
-# tools/install_tools.sh and requirements-dev.txt). Locally a missing tool is
+# tools/install_tools.sh and requirements-dev.txt); the gate needs uv. Locally a missing tool is
 # skipped with a warning; in CI (CI=true) it fails the run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
