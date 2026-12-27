@@ -54,9 +54,7 @@ def test_other_change_needs_no_plan_and_no_credentials(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("missing", sorted(CREDENTIALS))
-def test_infrastructure_change_without_credentials_fails(
-    tmp_path: Path, missing: str
-) -> None:
+def test_infrastructure_change_without_credentials_fails(tmp_path: Path, missing: str) -> None:
     env = CREDENTIALS | {missing: "", "AUTHOR": "dependabot[bot]"}
     result = decide(tmp_path, ["infra/hetzner/main.tf", WORKFLOW], env)
     assert result.returncode != 0

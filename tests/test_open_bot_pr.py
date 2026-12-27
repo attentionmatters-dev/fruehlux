@@ -7,9 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.check_commit_hygiene import Commit, violations
-
 SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "open_bot_pr.sh"
+BOT_EMAIL = "367011200+fruehlux-bot[bot]@users.noreply.github.com"
 GH = """#!/bin/bash
 echo "$1 $2" >> "$CALLS"
 case "$1 $2" in
@@ -76,7 +75,8 @@ def test_commit_carries_the_identity_of_the_bot(tmp_path: Path) -> None:
     log = git(tmp_path / "remote", "log", "-1", "--format=%an|%ae|%ce|%B", "bot/x")
     author, author_email, committer_email, message = log.strip().split("|")
     assert author == "fruehlux-bot[bot]"
-    assert violations(Commit("x", author_email, committer_email, message)) == []
+    assert author_email == committer_email == BOT_EMAIL
+    assert message == "chore: x"
 
 
 def test_branch_without_pull_request_gets_one(tmp_path: Path) -> None:

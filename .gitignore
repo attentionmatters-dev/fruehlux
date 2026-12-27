@@ -26,6 +26,10 @@ crash.log
 __pycache__/
 .pytest_cache/
 .venv/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
 
 # Scratch files
 tmp/

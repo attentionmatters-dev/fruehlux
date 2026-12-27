@@ -42,7 +42,7 @@ def tools(tmp_path: Path, sops: str) -> dict[str, str]:
     }
 
 
-def run(tmp_path: Path, command: str, sops: str = ":") -> subprocess.CompletedProcess:
+def run(tmp_path: Path, command: str, sops: str = ":") -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["bash", str(ROOT / "tools" / "platform_key.sh"), command],
         env=tools(tmp_path, sops),

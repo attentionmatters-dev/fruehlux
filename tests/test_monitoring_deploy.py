@@ -20,9 +20,7 @@ def all_rules() -> list[dict[str, Any]]:
     return [
         rule
         for name in ("rules.yaml", "applications.yaml")
-        for group in yaml.safe_load((ALERTING / name).read_text(encoding="utf-8"))[
-            "groups"
-        ]
+        for group in yaml.safe_load((ALERTING / name).read_text(encoding="utf-8"))["groups"]
         for rule in group["rules"]
     ]
 
@@ -55,14 +53,12 @@ def test_deploy_script_is_valid_bash_and_rejects_unknown_arguments(
 
 def test_deploy_script_binds_only_to_loopback_or_tailscale() -> None:
     script = (ROOT / "deploy-env.sh").read_text(encoding="utf-8")
-    assert (
-        r'[[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]' in script
-    )
+    assert r'[[ "$1" == "127.0.0.1" || "$1" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]]' in script
     # Userspace Tailscale (Synology default) has no interface: fall back to loopback.
     assert 'echo "127.0.0.1"' in script
 
 
-def test_deploy_recreates_containers():
+def test_deploy_recreates_containers() -> None:
     """Bind mounts point into current/, which every deploy replaces."""
     script = (ROOT / "deploy.sh").read_text()
     assert "up -d --force-recreate" in script
@@ -164,9 +160,7 @@ def test_env_is_read_as_text_and_never_run(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("character", [" ", "$", "#", "'", '"', "`", "\\"])
-def test_password_that_compose_would_change_is_refused(
-    tmp_path: Path, character: str
-) -> None:
+def test_password_that_compose_would_change_is_refused(tmp_path: Path, character: str) -> None:
     (tmp_path / "password").write_text(f"sixteen{character}characters", "utf-8")
     result = run_functions(
         tmp_path,
@@ -193,29 +187,21 @@ def test_ordinary_password_is_accepted(tmp_path: Path) -> None:
         ("return 1", "cannot list the Docker volumes"),
     ],
 )
-def test_lost_umami_keys_are_not_replaced(
-    tmp_path: Path, docker: str, message: str
-) -> None:
+def test_lost_umami_keys_are_not_replaced(tmp_path: Path, docker: str, message: str) -> None:
     env = "UMAMI_ADMIN_PASSWORD=sixteen-characters\nUMAMI_DB_PASSWORD=kept\n"
     (tmp_path / ".env").write_text(env, encoding="utf-8")
-    result = run_functions(
-        tmp_path, f"docker() {{ {docker}; }}\nensure_umami_secrets"
-    )
+    result = run_functions(tmp_path, f"docker() {{ {docker}; }}\nensure_umami_secrets")
     assert result.returncode != 0
     assert message in result.stderr
     assert (tmp_path / ".env").read_text(encoding="utf-8") == env
 
 
 def test_new_installation_generates_umami_keys(tmp_path: Path) -> None:
-    (tmp_path / ".env").write_text(
-        "UMAMI_ADMIN_PASSWORD=sixteen-characters\n", encoding="utf-8"
-    )
+    (tmp_path / ".env").write_text("UMAMI_ADMIN_PASSWORD=sixteen-characters\n", encoding="utf-8")
     result = run_functions(tmp_path, "docker() { :; }\nensure_umami_secrets")
     assert result.returncode == 0, result.stderr
     names = [x.split("=")[0] for x in (tmp_path / ".env").read_text("utf-8").split()]
-    assert {"UMAMI_DB_PASSWORD", "UMAMI_APP_SECRET", "UMAMI_TWO_FACTOR_KEY"} <= set(
-        names
-    )
+    assert {"UMAMI_DB_PASSWORD", "UMAMI_APP_SECRET", "UMAMI_TWO_FACTOR_KEY"} <= set(names)
 
 
 def test_health_check_covers_blackbox_and_no_request_hangs() -> None:
@@ -240,12 +226,8 @@ def test_umami_is_saved_before_anything_changes() -> None:
         ("umami_installed() { :; }; stack() { return 1; }", False, False),
     ],
 )
-def test_umami_backup(
-    tmp_path: Path, setup: str, succeeds: bool, dumps: bool
-) -> None:
-    result = run_functions(
-        tmp_path, f'stack() {{ echo "stack $*"; }}\n{setup}\nbackup_umami'
-    )
+def test_umami_backup(tmp_path: Path, setup: str, succeeds: bool, dumps: bool) -> None:
+    result = run_functions(tmp_path, f'stack() {{ echo "stack $*"; }}\n{setup}\nbackup_umami')
     assert (result.returncode == 0) is succeeds, result.stderr
     assert ("pg_dump" in result.stdout) is dumps
 

@@ -1,0 +1,21 @@
+# Settings of the checks; the scripts of this repository are no package.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE"]
+
+[tool.mypy]
+explicit_package_bases = true
+
+[tool.coverage.run]
+source = ["tools"]
+
+[tool.coverage.report]
+include_namespace_packages = true

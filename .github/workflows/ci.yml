@@ -2,13 +2,16 @@ name: CI
 
 # Binding checks for every push and pull request. The job "Checks" runs the
 # same entry point as the local checks (tools/check.sh): tool tests, Terraform
-# format and validate, Checkov and Trivy. The tools are installed in pinned,
+# format and validate, Checkov, Trivy and the shared quality gate
+# (github.com/attentionmatters-dev/quality-gate), whose version is pinned here
+# and nowhere else. The infrastructure tools are installed in pinned,
 # checksum-verified versions (tools/install_tools.sh).
 
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: the title is checked too
 
 permissions:
   contents: read
@@ -22,34 +25,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Determine commit range
-        id: range
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          SHA: ${{ github.sha }}
-        run: |
-          if [ "$EVENT" = "pull_request" ]; then
-            echo "range=$PR_BASE..$PR_HEAD" >> "$GITHUB_OUTPUT"
-          elif [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            echo "range=$SHA" >> "$GITHUB_OUTPUT"
-          else
-            echo "range=$PUSH_BEFORE..$SHA" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Check commits for attribution and personal e-mail addresses
-        env:
-          RANGE: ${{ steps.range.outputs.range }}
-        run: python3 tools/check_commit_hygiene.py "$RANGE"
-
-      - name: Check pull request title
-        if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python3 tools/check_pr_title.py
+      - uses: attentionmatters-dev/quality-gate/commit-hygiene@5ec833bf21f9d2247b208facbe9f95e1418d8294 # v1.0.0
 
   checks:
     name: Checks
@@ -57,7 +33,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the coverage of changed lines compares with origin/main
           persist-credentials: false
+      - uses: attentionmatters-dev/quality-gate@5ec833bf21f9d2247b208facbe9f95e1418d8294 # v1.0.0
       - name: Install pinned test tools
         run: python3 -m pip install --quiet -r requirements-dev.txt
       - name: Install pinned infrastructure check tools

@@ -48,6 +48,9 @@ jobs:
           flux install --export \
             --components source-controller,kustomize-controller,helm-controller \
             > clusters/fruehlux/flux-system/gotk-components.yaml
+          # The quality gate lists the length of this generated file.
+          file=clusters/fruehlux/flux-system/gotk-components.yaml
+          sed -i -E "s|^($file) [0-9]+|\1 $(wc -l < "$file")|" tools/file-size-exceptions.txt
 
       - name: Open pull request
         env:
