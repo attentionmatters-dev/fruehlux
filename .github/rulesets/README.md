@@ -2,7 +2,7 @@
 
 `protect-main.json` protects the default branch: no deletion, no force push, every change through a pull request (no approval required, the owner merges), and the checks *Checks*, *Commit hygiene* and *Plan* must pass.
 
-In this repository the same rules are set as a classic branch protection rule (*Settings → Branches*), including *Do not allow bypassing the above settings*. Change both together. The classic rule cannot block on CodeQL findings; that needs a ruleset.
+In this repository the same rules are set as a classic branch protection rule (*Settings → Branches*), including *Do not allow bypassing the above settings*. Change both together. The classic rule cannot block on CodeQL findings; the ruleset *codeql-main* does that (severity high or critical).
 
 GitHub does not apply this file automatically. To apply it to a repository:
 
