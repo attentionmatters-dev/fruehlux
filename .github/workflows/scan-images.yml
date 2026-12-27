@@ -1,6 +1,6 @@
 name: Scan images
 
-# Every night: scan the deployed image of each application for known
+# Every night: scan the deployed images of each application for known
 # vulnerabilities of severity high or critical that already have a fix. New
 # ones appear without any change to the code, so the checks on pull requests
 # cannot find them. A finding opens one issue per application, without details,
@@ -42,23 +42,29 @@ jobs:
 
       # Exit code 10 means findings; any other failure is an error of the scan
       # itself and fails the job.
-      - name: Scan the deployed image
+      - name: Scan the deployed images
         id: scan
         env:
           APP: ${{ matrix.app }}
         run: |
           tag=$(sed -n 's/^ *newTag: *//p' "apps/$APP/kustomization.yaml")
           test -n "$tag"
-          code=0
-          trivy image --image-src remote --scanners vuln --severity HIGH,CRITICAL \
-            --ignore-unfixed --exit-code 10 --quiet --output /dev/null \
-            "ghcr.io/attentionmatters-dev/$APP:$tag" || code=$?
-          case "$code" in
-            0) echo "No update needed." ;;
-            10) echo "::warning title=$APP::The deployed image needs an update."
-                echo "update=true" >> "$GITHUB_OUTPUT" ;;
-            *) exit "$code" ;;
-          esac
+          images=("ghcr.io/attentionmatters-dev/$APP:$tag")
+          # Images of others in the same application, pinned by digest.
+          while read -r image; do images+=("$image"); done \
+            < <(sed -n 's/^.*image: *\([^ ]*@sha256:[^ ]*\).*/\1/p' "apps/$APP"/*.yaml | sort -u)
+          for image in "${images[@]}"; do
+            code=0
+            trivy image --image-src remote --scanners vuln --severity HIGH,CRITICAL \
+              --ignore-unfixed --exit-code 10 --exit-on-eol 10 --quiet --output /dev/null \
+              "$image" || code=$?
+            case "$code" in
+              0) echo "No update needed: $image" ;;
+              10) echo "::warning title=$APP::A deployed image needs an update."
+                  echo "update=true" >> "$GITHUB_OUTPUT" ;;
+              *) exit "$code" ;;
+            esac
+          done
 
       - name: Open an issue
         if: steps.scan.outputs.update == 'true' && github.event_name != 'pull_request'
@@ -66,10 +72,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APP: ${{ matrix.app }}
         run: |
-          title="Update the $APP image"
+          title="Update the images of $APP"
           open=$(gh issue list --state open --limit 200 --json title \
             --jq "map(select(.title == \"$title\")) | length")
           if [ "$open" = "0" ]; then
             gh issue create --title "$title" --body \
-              "The nightly scan asks for an update of the deployed image: rebuild it with the current base image and dependencies in the application's repository. Close this issue when the next scan is clean."
+              "The nightly scan asks for an update of the deployed images: rebuild the application's image with the current base image and dependencies, and update images of others in apps/$APP. Close this issue when the next scan is clean."
           fi

@@ -32,7 +32,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Trivy
 
-- **Purpose:** scans the repository for committed secrets and for dependencies with known vulnerabilities; later also container images.
+- **Purpose:** scans the repository for committed secrets and for dependencies with known vulnerabilities, and every night the deployed container images.
 - **Why:** one scanner for secrets, dependencies and images, widely used and free; the alternative of separate tools per job adds more to maintain.
 - **Strengths and weaknesses:** a committed key fails the check before it is merged; the scanner itself is part of the supply chain: its GitHub Action was hijacked in March 2026, so it is installed from a pinned, checksum-verified release.
 - **What goes wrong:** a new vulnerability in a dependency turns a previously green check red without any code change; visible as a red check naming the package.
