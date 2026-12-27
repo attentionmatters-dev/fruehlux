@@ -48,16 +48,16 @@ A story is done when:
 
 ## Local development
 
-Run the same checks as CI before every commit:
+Run the same checks as CI before every commit (they need the tools of `requirements-dev.txt`, uv included):
 
 ```
 tools/check.sh
 ```
 
-Install the local hooks once per clone; they run `tools/check.sh` before every commit and check the commit message:
+Install the local hooks once per clone; they run `tools/check.sh` before every commit:
 
 ```
-pre-commit install --hook-type pre-commit --hook-type commit-msg
+pre-commit install
 pre-commit run --all-files
 ```
 

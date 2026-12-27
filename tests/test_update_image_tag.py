@@ -1,3 +1,5 @@
+import pytest
+
 from tools.update_image_tag import current_tag, is_newer, newest, with_tag
 
 OLD = "main-20261208120000-abcdef0"
@@ -36,3 +38,8 @@ def test_main_skips_missing_app(tmp_path, monkeypatch) -> None:  # type: ignore[
 
     monkeypatch.chdir(tmp_path)
     assert main(["attentionmatters-dev/sites", "sites"]) == 0
+
+
+def test_a_file_without_a_tag_is_an_error() -> None:
+    with pytest.raises(ValueError):
+        current_tag("images: []\n")

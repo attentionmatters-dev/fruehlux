@@ -76,7 +76,7 @@ latest_commit() { # the latest commit on main that changed monitoring/
     return
   fi
   curl -fsSL --max-time 60 "https://api.github.com/repos/$REPO/commits?sha=main&path=monitoring&per_page=1" |
-    grep -m 1 -o '"sha": *"[0-9a-f]\{40\}"' | grep -o '[0-9a-f]\{40\}'
+    grep -o '"sha": *"[0-9a-f]\{40\}"' | sed -n '1s/.*"\([0-9a-f]\{40\}\)"/\1/p'
 }
 
 deployed_commit() {

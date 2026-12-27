@@ -79,10 +79,7 @@ def test_loki_deletes_logs_after_14_days() -> None:
 
 
 def test_prometheus_scrapes_pushgateway_with_honored_labels() -> None:
-    jobs = {
-        job["job_name"]: job
-        for job in load("prometheus/prometheus.yml")["scrape_configs"]
-    }
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
     assert jobs["pushgateway"]["honor_labels"] is True
     assert {"prometheus", "pushgateway", "blackbox-https"} <= set(jobs)
 
@@ -97,10 +94,7 @@ def test_prometheus_receives_the_cluster_by_remote_write_only() -> None:
 
 
 def test_probed_addresses_are_public_https() -> None:
-    jobs = {
-        job["job_name"]: job
-        for job in load("prometheus/prometheus.yml")["scrape_configs"]
-    }
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
     targets = jobs["blackbox-https"]["static_configs"][0]["targets"]
     assert targets
     assert all(t.startswith("https://") for t in targets)
@@ -127,11 +121,9 @@ def test_grafana_does_not_depend_on_loki() -> None:
     assert "loki" not in services()["grafana"].get("depends_on", [])
 
 
-def test_dashboard_panels_have_explicit_thresholds():
+def test_dashboard_panels_have_explicit_thresholds() -> None:
     """Grafana's default turns every value above 80 red, e.g. a valid certificate."""
-    dashboard = json.loads(
-        (ROOT / "grafana/dashboards/public-addresses.json").read_text()
-    )
+    dashboard = json.loads((ROOT / "grafana/dashboards/public-addresses.json").read_text())
     for panel in dashboard["panels"]:
         assert panel["fieldConfig"]["defaults"].get("thresholds"), panel["title"]
 
@@ -140,9 +132,7 @@ ALERTING = ROOT / "grafana/provisioning/alerting"
 
 
 def test_pushover_keys_come_from_the_environment() -> None:
-    contact = yaml.safe_load(
-        (ALERTING / "contact-points.yaml").read_text(encoding="utf-8")
-    )
+    contact = yaml.safe_load((ALERTING / "contact-points.yaml").read_text(encoding="utf-8"))
     settings = contact["contactPoints"][0]["receivers"][0]["settings"]
     assert settings["userKey"] == "${PUSHOVER_USER_KEY}"
     assert settings["apiToken"] == "${PUSHOVER_APP_TOKEN}"
@@ -156,7 +146,7 @@ def test_every_alert_goes_to_pushover() -> None:
     assert policies["policies"][0]["receiver"] == "pushover"
 
 
-def all_rules() -> list[dict]:
+def all_rules() -> list[dict[str, Any]]:
     files = ("rules.yaml", "applications.yaml", "keys.yaml")
     groups = [
         g
@@ -181,9 +171,7 @@ def test_alert_rules_are_complete() -> None:
 def test_silent_cluster_alerts() -> None:
     # No data from the cluster is the failure itself, not a gap to ignore.
     rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
-    rule = next(
-        r for g in rules["groups"] for r in g["rules"] if r["uid"] == "cluster-silent"
-    )
+    rule = next(r for g in rules["groups"] for r in g["rules"] if r["uid"] == "cluster-silent")
     assert rule["noDataState"] == "Alerting"
 
 
@@ -207,9 +195,7 @@ def test_missing_key_dates_alert_too() -> None:
 def test_overdue_alerts_fire_when_the_data_is_missing_entirely() -> None:
     # An overdue check that stays quiet without data misses the worst case.
     overdue = [
-        r
-        for r in all_rules()
-        if r["uid"].endswith(("-missing", "-stale", "-silent", "-down"))
+        r for r in all_rules() if r["uid"].endswith(("-missing", "-stale", "-silent", "-down"))
     ]
     assert len(overdue) >= 8
     for rule in overdue:
@@ -226,35 +212,26 @@ def test_deploy_asks_for_alert_secrets() -> None:
 
 
 def test_heartbeat_pings_the_dead_mans_switch() -> None:
-    contact = yaml.safe_load(
-        (ALERTING / "contact-points.yaml").read_text(encoding="utf-8")
-    )
+    contact = yaml.safe_load((ALERTING / "contact-points.yaml").read_text(encoding="utf-8"))
     heartbeat = next(c for c in contact["contactPoints"] if c["name"] == "heartbeat")
     assert heartbeat["receivers"][0]["settings"]["url"] == "${HEALTHCHECKS_PING_URL}"
-    route = yaml.safe_load((ALERTING / "policies.yaml").read_text(encoding="utf-8"))[
-        "policies"
-    ][0]["routes"][0]
+    route = yaml.safe_load((ALERTING / "policies.yaml").read_text(encoding="utf-8"))["policies"][0][
+        "routes"
+    ][0]
     assert route["receiver"] == "heartbeat"
     assert route["object_matchers"] == [["heartbeat", "=", "true"]]
     # healthchecks.io expects a ping every 5 minutes, grace 10 minutes.
     assert route["repeat_interval"] == "5m"
     rules = yaml.safe_load((ALERTING / "rules.yaml").read_text(encoding="utf-8"))
-    rule = next(
-        r for g in rules["groups"] for r in g["rules"] if r["uid"] == "heartbeat"
-    )
+    rule = next(r for g in rules["groups"] for r in g["rules"] if r["uid"] == "heartbeat")
     assert rule["labels"] == {"heartbeat": "true"}
 
 
 def test_ai_notice_is_probed_and_alerts_when_missing() -> None:
     # dogbot docs/quality.md Q8: the probe looks for the phrase the chat page states.
     modules = load("blackbox/blackbox.yml")["modules"]
-    assert modules["ai_notice"]["http"]["fail_if_body_not_matches_regexp"] == [
-        "Balu ist eine KI"
-    ]
-    jobs = {
-        job["job_name"]: job
-        for job in load("prometheus/prometheus.yml")["scrape_configs"]
-    }
+    assert modules["ai_notice"]["http"]["fail_if_body_not_matches_regexp"] == ["Balu ist eine KI"]
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
     assert jobs["blackbox-ai-notice"]["params"]["module"] == ["ai_notice"]
     # Below the 5-minute staleness of Prometheus, or the series has gaps.
     assert jobs["blackbox-ai-notice"]["scrape_interval"] == "1m"

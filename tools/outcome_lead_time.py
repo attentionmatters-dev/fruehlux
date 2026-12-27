@@ -23,6 +23,7 @@ import sys
 import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 BRANCH = re.compile(r"^bot/(?P<app>[a-z0-9-]+)-main-(?P<ts>[0-9]{14})-[0-9a-f]{7}$")
 WINDOW = timedelta(days=30)
@@ -40,7 +41,7 @@ class Deployment:
     lead_time: timedelta
 
 
-def deployment(pull: dict) -> Deployment | None:
+def deployment(pull: dict[str, Any]) -> Deployment | None:
     """Return the deployment a merged bot pull request stands for, or None."""
     match = BRANCH.match(pull.get("head", {}).get("ref", ""))
     if not match or not pull.get("merged_at"):
@@ -84,9 +85,9 @@ def figures(deployments: list[Deployment], now: datetime) -> str:
     return "\n".join(lines) + "\n"
 
 
-def merged_pulls(repository: str, token: str, since: datetime) -> list[dict]:
+def merged_pulls(repository: str, token: str, since: datetime) -> list[dict[str, Any]]:
     """Closed pull requests into main, newest first, until they are older than ``since``."""
-    pulls: list[dict] = []
+    pulls: list[dict[str, Any]] = []
     for page in range(1, 11):
         url = (
             f"https://api.github.com/repos/{repository}/pulls"

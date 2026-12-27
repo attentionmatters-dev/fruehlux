@@ -2,11 +2,11 @@
 # Runs the same checks locally, in the pre-commit hook and in CI.
 #
 # Usage: tools/check.sh [revision-range]
-# The commit hygiene check covers the given range, by default origin/main..HEAD
-# when origin/main exists.
+# The checks of this repository first, then the shared quality gate
+# (tools/gate.sh), which covers the given range, by default origin/main..HEAD.
 #
 # The infrastructure checks need terraform, checkov and trivy (install them with
-# tools/install_tools.sh and requirements-dev.txt). Locally a missing tool is
+# tools/install_tools.sh and requirements-dev.txt); the gate needs uv. Locally a missing tool is
 # skipped with a warning; in CI (CI=true) it fails the run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,28 +24,13 @@ need() { # tool
 }
 
 echo "== Tool tests"
-python3 -m pytest -q tests
-
-range="${1:-}"
-if [ -z "$range" ] && git rev-parse --verify --quiet origin/main >/dev/null; then
-  range="origin/main..HEAD"
-fi
-if [ -n "$range" ]; then
-  echo "== Commit hygiene ($range)"
-  python3 tools/check_commit_hygiene.py "$range"
-fi
-
-echo "== GitHub Actions pinned to commit SHAs"
-python3 tools/check_action_pins.py
+python3 -m pytest -q tests --cov --cov-report=xml
 
 echo "== Encrypted files for the platform key"
 python3 tools/check_sops_recipients.py
 
 echo "== Traefik settings against the chart of the pinned k3s version"
 python3 tools/check_traefik_values.py
-
-echo "== Source files within 300 lines"
-python3 tools/check_file_size.py
 
 if need terraform; then
   echo "== Terraform format"
@@ -67,3 +52,5 @@ if need trivy; then
   echo "== Trivy (secrets and vulnerable dependencies)"
   trivy fs --config trivy.yaml .
 fi
+
+tools/gate.sh "$@"

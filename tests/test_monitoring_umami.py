@@ -9,9 +9,7 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent / "monitoring"
-COMPOSE: dict[str, Any] = yaml.safe_load(
-    (ROOT / "compose.yaml").read_text(encoding="utf-8")
-)
+COMPOSE: dict[str, Any] = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
 SERVICES: dict[str, Any] = COMPOSE["services"]
 
 
@@ -89,9 +87,7 @@ def test_records_are_deleted_after_90_days_and_watched() -> None:
 
 def test_forwarder_passes_only_the_counting_address() -> None:
     apps = ROOT.parent / "apps" / "sites"
-    documents = list(
-        yaml.safe_load_all((apps / "counting.yaml").read_text(encoding="utf-8"))
-    )
+    documents = list(yaml.safe_load_all((apps / "counting.yaml").read_text(encoding="utf-8")))
     by_kind = {d["kind"]: d for d in documents}
     config = by_kind["ConfigMap"]["data"]["default.conf"]
     locations = re.findall(r"location (.+) \{", config)

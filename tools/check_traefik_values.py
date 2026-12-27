@@ -17,6 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 import jsonschema
 import yaml
@@ -45,15 +46,16 @@ def chart_version(manifest: str) -> str:
     return match.group(1)
 
 
-def values(settings: str) -> dict:
+def values(settings: str) -> dict[str, Any]:
     """The chart values inside our HelmChartConfig."""
     for document in yaml.safe_load_all(settings):
         if document and document.get("kind") == "HelmChartConfig":
-            return yaml.safe_load(document["spec"]["valuesContent"])
+            content: dict[str, Any] = yaml.safe_load(document["spec"]["valuesContent"])
+            return content
     raise ValueError(f"no HelmChartConfig in {SETTINGS}")
 
 
-def problems(content: dict, schema: dict) -> list[str]:
+def problems(content: dict[str, Any], schema: dict[str, Any]) -> list[str]:
     """Every place where the values break the chart's schema."""
     validator = jsonschema.validators.validator_for(schema)(schema)
     return [
@@ -66,7 +68,8 @@ def fetch(url: str) -> str:
     for attempt in range(3):
         try:
             with urllib.request.urlopen(url, timeout=20) as response:
-                return response.read().decode("utf-8")
+                body: bytes = response.read()
+                return body.decode("utf-8")
         except urllib.error.URLError:
             if attempt == 2:
                 raise

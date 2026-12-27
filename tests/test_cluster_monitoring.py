@@ -41,9 +41,7 @@ def test_charts_are_pinned_to_a_minor_version() -> None:
 
 def test_alloy_reads_no_secrets_and_no_kubelet_proxy() -> None:
     rbac = release("alloy")["spec"]["values"]["rbac"]
-    resources = {
-        r for rule in rbac["rules"] + rbac["clusterRules"] for r in rule["resources"]
-    }
+    resources = {r for rule in rbac["rules"] + rbac["clusterRules"] for r in rule["resources"]}
     assert not resources & {"secrets", "configmaps", "nodes/proxy"}
     for rule in rbac["rules"] + rbac["clusterRules"]:
         assert set(rule["verbs"]) <= {"get", "list", "watch"}
@@ -68,9 +66,7 @@ def test_alloy_is_limited_and_runs_as_non_root_read_only() -> None:
 
 def test_host_mounts_are_read_only() -> None:
     values = release("alloy")["spec"]["values"]
-    host = {
-        v["name"] for v in values["controller"]["volumes"]["extra"] if "hostPath" in v
-    }
+    host = {v["name"] for v in values["controller"]["volumes"]["extra"] if "hostPath" in v}
     for mount in values["alloy"]["mounts"]["extra"]:
         if mount["name"] in host:
             assert mount["readOnly"] is True, mount["name"]

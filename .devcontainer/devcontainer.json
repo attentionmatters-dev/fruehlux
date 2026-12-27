@@ -34,6 +34,6 @@
       ]
     }
   },
-  "postCreateCommand": "pip install --user -r requirements-dev.txt && pre-commit install --hook-type pre-commit --hook-type commit-msg",
+  "postCreateCommand": "pip install --user -r requirements-dev.txt && pre-commit install",
   "remoteUser": "vscode"
 }

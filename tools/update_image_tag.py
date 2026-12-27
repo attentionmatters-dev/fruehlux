@@ -20,32 +20,41 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 TAG = re.compile(r"^main-(?P<ts>[0-9]{14})-[0-9a-f]{7}$")
 NEW_TAG_LINE = re.compile(r"^(?P<indent>[ \t]*)newTag:[ \t]*(?P<tag>\S+)[ \t]*$", re.MULTILINE)
 
 
+def timestamp(tag: str) -> str:
+    """The build time in the tag; empty, so older than any other, without one."""
+    match = TAG.match(tag)
+    return match["ts"] if match else ""
+
+
 def newest(tags: list[str]) -> str | None:
     """Return the newest deployable tag, or None if there is none."""
     candidates = [tag for tag in tags if TAG.match(tag)]
-    return max(candidates, key=lambda tag: TAG.match(tag)["ts"], default=None)
+    return max(candidates, key=timestamp, default=None)
 
 
 def is_newer(candidate: str, current: str) -> bool:
     """True if candidate sorts after the current tag (any non-matching tag is older)."""
-    match = TAG.match(current)
-    return match is None or TAG.match(candidate)["ts"] > match["ts"]
+    return timestamp(candidate) > timestamp(current)
 
 
 def current_tag(text: str) -> str:
-    return NEW_TAG_LINE.search(text)["tag"]
+    match = NEW_TAG_LINE.search(text)
+    if match is None:
+        raise ValueError("no line newTag")
+    return match["tag"]
 
 
 def with_tag(text: str, tag: str) -> str:
     return NEW_TAG_LINE.sub(lambda m: f"{m['indent']}newTag: {tag}", text, count=1)
 
 
-def _get(url: str, headers: dict[str, str]) -> tuple[dict, str]:
+def _get(url: str, headers: dict[str, str]) -> tuple[dict[str, Any], str]:
     request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response), response.headers.get("Link", "")
