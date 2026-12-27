@@ -1,9 +1,8 @@
 name: CodeQL
 
 # Static security analysis of our own code: Python and the workflows. Findings
-# appear under Security and in the pull request. Blocking the merge on them needs
-# a ruleset; the classic branch rule used here does not know it. The weekly run
-# applies new queries to unchanged code.
+# of severity high or critical block the merge (ruleset codeql-main, next to the
+# classic branch rule). The weekly run applies new queries to unchanged code.
 
 on:
   pull_request:
