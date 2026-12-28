@@ -101,3 +101,6 @@ def test_forwarder_passes_only_the_counting_address() -> None:
             "ports": [{"port": 3001, "protocol": "TCP"}],
         }
     ]
+    (container,) = by_kind["Deployment"]["spec"]["template"]["spec"]["containers"]
+    # Rebuilt with current packages and updated together with the website.
+    assert container["image"] == "ghcr.io/attentionmatters-dev/sites"
