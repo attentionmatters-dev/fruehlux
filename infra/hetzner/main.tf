@@ -86,9 +86,14 @@ resource "hcloud_server" "k3s" {
   })
 
   lifecycle {
+    # The server is kept (owner, 2026-12-29): a deleted one may not come back,
+    # because Hetzner does not guarantee a new server of this type. Terraform
+    # refuses every plan that would destroy or replace it, "Destroy cluster" included.
+    prevent_destroy = true
+
     # cloud-init runs only at first boot. A new auth key, k3s version or Flux
     # step must not replace the server and destroy the cluster; such changes
-    # take effect when the cluster is next recreated (Destroy cluster, then apply).
+    # take effect when the server is next set up from scratch.
     # public_net: the running server already holds the fixed addresses, but
     # its state records them as 0. Updating public_net in place would power the
     # server off, unassign the address and try to delete it, so the link only
