@@ -73,7 +73,8 @@ Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights
 
 ## Destroy and recreate
 
-- Destroy: *Actions → Destroy cluster*, type `hetzner`. Removing the old device `fruehlux-k3s` in the Tailscale admin console keeps the name tidy but is not required: the apply job finds the new server by its tag.
+- The server is protected: Terraform refuses to destroy or replace it (`prevent_destroy` in `infra/hetzner/main.tf`), because Hetzner does not guarantee a new server of the same type after a deletion. *Destroy cluster* fails without deleting anything until a pull request, merged by the owner, removes that line.
+- Destroy, once the protection is removed: *Actions → Destroy cluster*, type `hetzner`. Removing the old device `fruehlux-k3s` in the Tailscale admin console keeps the name tidy but is not required: the apply job finds the new server by its tag.
 - Recreate: run *Actions → Terraform* on `main` by hand. The job installs the platform's SOPS key and is green only once every Flux Kustomization is `Ready` (ADR-0028).
 
 ## Log retention
