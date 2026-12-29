@@ -15,7 +15,7 @@ status: Proposed
 
 ## 1. Context
 
-A new version of the website or WuffChat goes live in four steps: the application's CI builds an image, the workflow *Update images* here opens a pull request with the new tag, the checks pass and it merges, Flux applies it. The work takes about four minutes. Waiting takes hours: *Update images* runs on a GitHub schedule of every 15 minutes, but GitHub starts only a few of these runs, with gaps of three to eight hours at the end of December. Until now the owner starts the workflow by hand when it matters.
+A new version of the website or WuffChat goes live in four steps: the application's CI builds an image, the workflow *Update images* here opens a pull request with the new tag, the checks pass and it merges, Flux applies it. The work takes about four minutes. Waiting takes hours: *Update images* runs on a GitHub schedule of every 15 minutes, but GitHub starts only a few of these runs, with gaps of up to ten hours at the end of December. Until now the owner starts the workflow by hand when it matters.
 
 The owner decided on 2026-12-29 that new versions go live immediately, with a target of at most 10 minutes from merge until the new version answers. Criterion U2 of [ADR-0029](0029-release-candidate-1-criteria.md) asks for 30 minutes without a manual step, also when a scheduled run is skipped.
 
@@ -73,7 +73,7 @@ A run that looks for new images every minute and starts its successor before it 
 - Each application needs a small change: the address `/version` and one step in its image workflow.
 
 **Risks:**
-- A misused token could start workflows of this repository. It can change neither code nor settings, only workflows on `main` receive credentials, and Terraform refuses to delete the server (#266).
+- A misused token could start workflows of this repository. It can change neither code nor settings, only workflows on `main` receive credentials that can change something, and Terraform refuses to delete the server (#266).
 - A faulty version is live faster as well. The checks before the merge and the way back, reverting the pull request, stay the same.
 
 ---
