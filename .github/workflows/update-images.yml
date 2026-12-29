@@ -1,7 +1,7 @@
 name: Update images
 
-# Every 15 minutes, away from the full hour when GitHub delays or drops scheduled
-# runs first: for each application below, if GitHub Container Registry has a
+# The image workflow of each application below starts this one after publishing
+# (ADR-0025); an hourly run is the fallback. If GitHub Container Registry has a
 # newer image than apps/<app>, the fruehlux-bot app opens a pull request that
 # bumps the tag; it merges automatically once CI is green, and Flux deploys it
 # (ADR-0017). The images are public, so reading their tags needs no token; the
@@ -9,7 +9,7 @@ name: Update images
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "22 * * * *"
   workflow_dispatch:
 
 permissions:

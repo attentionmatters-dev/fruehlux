@@ -1,8 +1,8 @@
 name: Outcome figures
 
 # fruehlux's own figures for its project page (ADR-0034, docs/outcome-kpis.md),
-# computed from the recorded rebuilds and pushed to the Pushgateway on the NAS,
-# after every new record and once a day. The trust credential for the tailnet
+# computed from the recorded rebuilds and deployments and pushed to the
+# Pushgateway on the NAS, after every recorded rebuild and once a day. The trust credential for the tailnet
 # accepts only the main branch of this repository, so no secret is stored.
 
 on:
@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  deployments: read
   id-token: write
 
 concurrency:
@@ -31,6 +32,8 @@ jobs:
           persist-credentials: false
 
       - name: Compute the figures
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/outcome_figures.py | tee "$RUNNER_TEMP/figures.prom"
 
       - uses: ./.github/actions/push-figures

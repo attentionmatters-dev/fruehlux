@@ -1,0 +1,61 @@
+name: Record deployment
+
+# After a new image tag reached main: waits until the application answers with
+# the new commit at its public address and records the time since the merge in
+# the application as a GitHub deployment (ADR-0025). The daily outcome run
+# averages these records for the project page. A version that does not appear
+# within 15 minutes fails the run, so that the owner is notified.
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/dogbot/kustomization.yaml, apps/sites/kustomization.yaml]
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    name: Find new versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.changed.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Compare the image tags with the commit before
+        id: changed
+        run: python3 tools/deployments.py changed
+
+  record:
+    name: Record ${{ matrix.app }}
+    needs: changed
+    if: needs.changed.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      deployments: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.changed.outputs.apps) }}
+    # A newer version replaces the one still waited for.
+    concurrency:
+      group: record-${{ matrix.app }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Wait for the version and record it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP: ${{ matrix.app }}
+          COMMIT: ${{ matrix.commit }}
+        run: python3 tools/deployments.py record "$APP" "$COMMIT"

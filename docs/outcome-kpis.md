@@ -7,7 +7,7 @@ fruehlux in its double role: as the platform it collects and publishes the figur
 | KPI | Definition | Source |
 | --- | --- | --- |
 | Deployment frequency | Merged deployment pull requests per day; since start and 30-day average | GitHub API |
-| Deployment time (change lead time) | Change merged on the application's main branch until the new version answers, 30-day average; measured once ADR-0025 is implemented | ADR-0025 |
+| Deployment time (change lead time) | Change merged on the application's main branch until the new version answers, 30-day average; an image built again from the same commit does not count | GitHub deployments recorded by `tools/deployments.py` ([ADR-0025](architecture/adr/0025-deliver-new-versions-immediately.md)) |
 | Change failure rate | Share of deployments followed within one hour by a failed availability probe or a revert | Blackbox probes, GitHub API |
 | Rebuild time (recovery time actual) | From the old server stopping to every public address answering again, average of the recorded rebuilds | [`rebuilds.toml`](rebuilds.toml), `tools/outcome_figures.py` |
 | Time to restore | Duration from the first failed probe to the first successful one | Blackbox probes |
