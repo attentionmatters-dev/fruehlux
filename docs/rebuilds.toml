@@ -1,0 +1,8 @@
+# Every rebuild of the platform from code, as evidence for the recovery time on
+# the project page (docs/outcome-kpis.md). start: the old server stops serving;
+# end: every public address answers again. Times in UTC.
+
+[[rebuild]]
+start = 2026-12-11T10:12:00Z
+end = 2026-12-11T11:12:00Z
+note = "Planned rebuild, with two faults on the way. The end lies between 11:07 and 11:17, so about 60 minutes (docs/postmortems/2026-12-11-sops-key-mismatch.md)."

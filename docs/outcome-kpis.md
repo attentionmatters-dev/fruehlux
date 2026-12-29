@@ -4,13 +4,12 @@ fruehlux in its double role: as the platform it collects and publishes the figur
 
 ## Delivery (DORA)
 
-Each value is also placed in the performance levels of the DORA research (levels to be checked against the current report before building).
-
 | KPI | Definition | Source |
 | --- | --- | --- |
 | Deployment frequency | Merged deployment pull requests per day; since start and 30-day average | GitHub API |
-| Lead time for changes | Change merged on the application's main branch to deployment pull request merged (`tools/outcome_lead_time.py`, workflow *Outcome figures*); levels from the DORA 2024 report; last deployment compared with the average, fastest | GitHub API |
+| Deployment time (change lead time) | Change merged on the application's main branch until the new version answers, 30-day average; measured once ADR-0025 is implemented | ADR-0025 |
 | Change failure rate | Share of deployments followed within one hour by a failed availability probe or a revert | Blackbox probes, GitHub API |
+| Rebuild time (recovery time actual) | From the old server stopping to every public address answering again, average of the recorded rebuilds | [`rebuilds.toml`](rebuilds.toml), `tools/outcome_figures.py` |
 | Time to restore | Duration from the first failed probe to the first successful one | Blackbox probes |
 
 ## Healthy operation
@@ -22,11 +21,17 @@ Each value is also placed in the performance levels of the DORA research (levels
 | Utilisation | CPU and memory of the server, average and peak | node-exporter |
 | Cost | Monthly price of the server | Terraform variables |
 
-## Public selection (owner, 2026-12-20)
+## Public selection (owner, 2026-12-29)
 
-The project page shows two figures, readable without technical knowledge. fruehlux stands for reliable operation from code.
+The project page shows four measured values, each with its target and the norm behind it. A value without data is left out.
 
-- **Availability** (headline): share of successful probes of the public addresses, last 30 days, in percent. Target at least 99 %; an outage of more than 15 minutes raises an alarm.
-- **Lead time for changes:** time from change to live, last and average, with its DORA performance level as a badge.
+| Figure | Target | Norm |
+| --- | --- | --- |
+| **Availability:** share of successful probes of the public addresses, last 30 days | ≥ 99 % | ISO/IEC 25010, availability |
+| **Rebuild:** average duration of a rebuild from code | ≤ 60 min (O5 of ADR-0029) | ISO/IEC 25010, recoverability |
+| **Deployment:** average of 30 days, from merge until the new version answers | ≤ 10 min | DORA, change lead time |
+| **Open critical findings:** findings of severity critical with an available fix in the deployed images, nightly scan (`scan-images.yml`); left out when the scan is older than 48 hours | 0 | ISO/IEC 25010, security |
 
-The other values above stay internal: they serve operation and alarms, not the project page. Deployment frequency, change failure rate and time to restore depend on few events and would fluctuate strongly.
+A rebuild for measuring uses Hetzner's *Rebuild*, which keeps the server; the server is never deleted for it, and each one needs the owner's yes, because every site is offline meanwhile. Afterwards its times are added to `rebuilds.toml`.
+
+The other values above stay internal: they serve operation and alarms. An outage of more than 15 minutes still raises an alarm.

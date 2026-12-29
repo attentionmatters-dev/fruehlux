@@ -151,7 +151,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Pushgateway
 
-- **Purpose:** holds figures that a job computes once a day (prefix `outcome_`, for example DORA values or the WuffChat test-set score) until Prometheus scrapes them.
+- **Purpose:** holds figures that a job computes once a day (prefix `outcome_`, for example the rebuild time or the WuffChat test-set score) until Prometheus scrapes them.
 - **Why:** Prometheus pulls, but a daily job exits before it could be scraped; the Pushgateway bridges that ([ADR-0034](architecture/adr/0034-metrics-stack-on-synology.md)).
 - **Strengths and weaknesses:** simple; keeps the last pushed value forever, so a job that stops pushing looks current unless its push time is checked.
 - **What goes wrong:** stale figures; noticed through `push_time_seconds`, and the website shows the date of its figures.
