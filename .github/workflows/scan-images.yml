@@ -4,8 +4,9 @@ name: Scan images
 # vulnerabilities of severity high or critical that already have a fix. New
 # ones appear without any change to the code, so the checks on pull requests
 # cannot find them. A finding opens one issue per application, without details,
-# because this repository is public (CLAUDE.md, rule 5). A pull request that
-# changes this file scans too, but opens no issue.
+# because this repository is public (CLAUDE.md, rule 5). The number of critical
+# findings goes to the project page (docs/outcome-kpis.md). A pull request that
+# changes this file scans too, but opens no issue and pushes no figure.
 
 on:
   schedule:
@@ -25,6 +26,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      id-token: write
       issues: write
     strategy:
       fail-fast: false
@@ -53,10 +55,13 @@ jobs:
           # Images of others in the same application, pinned by digest.
           while read -r image; do images+=("$image"); done \
             < <(sed -n 's/^.*image: *\([^ ]*@sha256:[^ ]*\).*/\1/p' "apps/$APP"/*.yaml | sort -u)
+          critical=0
+          report="$RUNNER_TEMP/report.json"
           for image in "${images[@]}"; do
             code=0
             trivy image --image-src remote --scanners vuln --severity HIGH,CRITICAL \
-              --ignore-unfixed --exit-code 10 --exit-on-eol 10 --quiet --output /dev/null \
+              --ignore-unfixed --exit-code 10 --exit-on-eol 10 --quiet \
+              --format json --output "$report" \
               "$image" || code=$?
             case "$code" in
               0) echo "No update needed: $image" ;;
@@ -64,7 +69,23 @@ jobs:
                   echo "update=true" >> "$GITHUB_OUTPUT" ;;
               *) exit "$code" ;;
             esac
+            found=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL")] | length' "$report")
+            critical=$((critical + found))
           done
+          {
+            echo "# TYPE outcome_fruehlux_critical_findings gauge"
+            echo "outcome_fruehlux_critical_findings{app=\"$APP\"} $critical"
+            echo "# TYPE outcome_fruehlux_scan_timestamp_seconds gauge"
+            echo "outcome_fruehlux_scan_timestamp_seconds{app=\"$APP\"} $(date +%s)"
+          } > "$RUNNER_TEMP/figures.prom"
+
+      - uses: ./.github/actions/push-figures
+        if: github.ref == 'refs/heads/main'
+        with:
+          file: ${{ runner.temp }}/figures.prom
+          group: outcome_fruehlux_scan/app/${{ matrix.app }}
+          client-id: ${{ vars.TAILSCALE_METRICS_CLIENT_ID }}
+          nas: ${{ vars.NAS_TAILNET_ADDRESS }}
 
       - name: Open an issue
         if: steps.scan.outputs.update == 'true' && github.event_name != 'pull_request'

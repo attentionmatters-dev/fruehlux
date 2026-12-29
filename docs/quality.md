@@ -11,7 +11,7 @@ What matters most in fruehlux, in priority order, and how each goal is checked (
 
 ## Standards
 
-The goals follow the product quality model of ISO/IEC 25010:2023. This is an orientation, not a certification. The project page on attentionmatters.dev shows the goals in this mapping.
+The goals follow the product quality model of ISO/IEC 25010:2023. This is an orientation, not a certification. The project page on attentionmatters.dev names the norm next to each measured value.
 
 | Goal | ISO/IEC 25010 |
 | --- | --- |

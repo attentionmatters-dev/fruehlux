@@ -1,0 +1,43 @@
+name: Push figures
+description: >-
+  Pushes a file of figures in the Prometheus text format to the Pushgateway on
+  the NAS (ADR-0034). Joins the tailnet as an ephemeral node under tag:metrics;
+  the job needs the permission id-token: write and runs on main only. PUT
+  replaces the whole group, so that a figure that is no longer sent disappears.
+inputs:
+  file:
+    description: File with the figures
+    required: true
+  group:
+    description: Group on the Pushgateway, e.g. outcome_fruehlux
+    required: true
+  client-id:
+    description: Variable TAILSCALE_METRICS_CLIENT_ID; without it nothing is pushed
+    required: false
+  nas:
+    description: Variable NAS_TAILNET_ADDRESS; without it nothing is pushed
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Check the set-up
+      if: inputs.client-id == '' || inputs.nas == ''
+      shell: bash
+      run: echo "::notice::TAILSCALE_METRICS_CLIENT_ID or NAS_TAILNET_ADDRESS not set (monitoring/README.md); figures not pushed."
+    - name: Join the tailnet
+      if: inputs.client-id != '' && inputs.nas != ''
+      uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+      with:
+        oauth-client-id: ${{ inputs.client-id }}
+        audience: api.tailscale.com/${{ inputs.client-id }}
+        tags: tag:metrics
+    - name: Push to the Pushgateway
+      if: inputs.client-id != '' && inputs.nas != ''
+      shell: bash
+      env:
+        FILE: ${{ inputs.file }}
+        GROUP: ${{ inputs.group }}
+        NAS: ${{ inputs.nas }}
+      run: |
+        curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
+          --request PUT --data-binary "@$FILE" "http://$NAS:9091/metrics/job/$GROUP"
