@@ -38,6 +38,7 @@ SQLite in the application's volume, copied to object storage. The simplest, but 
 **Chosen option:** A – Postgres on the platform (owner's choice of 2026-12-30).
 
 - **Platform:** provides Postgres, one database and one user per application, continuous backup (base backups and write-ahead log) to a bucket at Hetzner, an alert when the backup is late, and a restore that is rehearsed: after a rebuild of the server the database comes back from the bucket without manual steps.
+- **Two places (owner's choice of 2026-12-30):** the continuous backup goes to the bucket at Hetzner; once a day an encrypted copy goes to the owner's NAS over the tailnet, within its hours for scheduled jobs. The restore uses the bucket; the copy on the NAS covers the loss of the bucket or of the Hetzner account and is part of the rehearsal once. When the NAS services move to Hetzner, the second place is decided anew.
 - **Application:** owns its data model and migrations, keeps each user's data separate, and names the database as a requirement. It never reaches another application's database.
 - **Target figures, checked in the rehearsal:** at most 15 minutes of data lost when the server is lost; the database is back within the 60 minutes the platform allows for a rebuild (ADR-0029).
 - **Until the first rehearsal has passed,** the service is marked as planned and holds no data of invited users.
@@ -61,7 +62,8 @@ SQLite in the application's volume, copied to object storage. The simplest, but 
 **Negative / Trade-offs:**
 - The platform is no longer stateless: a rebuild now includes a restore, and the workflow that destroys the cluster needs a check that a current backup exists.
 - More memory and one more component to update.
-- Object storage adds a small monthly cost.
+- Object storage adds a small monthly cost (price not verified yet; stated before the build).
+- The second copy adds a job on the NAS and stores personal data of users at the owner's home; the data protection texts of an application name both places before it invites anyone.
 
 **Risks:**
 - Loss of data between the last backup and a failure, within the target above.
