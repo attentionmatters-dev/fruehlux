@@ -100,6 +100,20 @@ def test_probed_addresses_are_public_https() -> None:
     assert all(t.startswith("https://") for t in targets)
 
 
+def test_every_redirect_domain_is_probed_with_its_own_certificate() -> None:
+    folder = ROOT.parent / "apps" / "redirects"
+    documents = [d for f in folder.glob("*.yaml") for d in yaml.safe_load_all(f.read_text("utf-8"))]
+    domains = {d["spec"]["dnsNames"][0] for d in documents if d["kind"] == "Certificate"}
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
+    job = jobs["blackbox-redirects"]
+    assert set(job["static_configs"][0]["targets"]) == {f"https://{d}/" for d in domains}
+    module = load("blackbox/blackbox.yml")["modules"][job["params"]["module"][0]]
+    assert module["http"]["follow_redirects"] is False
+    rules = {r["uid"]: r for r in all_rules()}
+    for uid in ("site-down", "certificate-expiry"):
+        assert "blackbox-redirects" in rules[uid]["data"][0]["model"]["expr"]
+
+
 def test_dashboards_are_valid_and_read_only() -> None:
     dashboards = list((ROOT / "grafana" / "dashboards").glob("*.json"))
     assert dashboards

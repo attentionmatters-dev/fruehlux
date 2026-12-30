@@ -77,7 +77,9 @@ def test_missing_umami_secrets_do_not_stop_the_other_services() -> None:
 def test_records_are_deleted_after_90_days_and_watched() -> None:
     sql = (ROOT / "umami" / "retention.sql").read_text(encoding="utf-8")
     assert "interval '90 days'" in sql
-    assert sql.index("INSERT INTO totals.monthly") < sql.index("DELETE FROM %I.%I")
+    # The deletion runs on its own: a failure in the totals must not stop it.
+    assert sql.index("DELETE FROM %I.%I") < sql.index("BEGIN;") < sql.index("INSERT INTO")
+    assert "left(concat_ws(" in sql
     script = (ROOT / "umami" / "maintain.sh").read_text(encoding="utf-8")
     alerts = ROOT / "grafana" / "provisioning" / "alerting" / "applications.yaml"
     metric = "fruehlux_umami_maintenance_timestamp_seconds"

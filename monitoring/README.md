@@ -9,7 +9,7 @@ Prometheus, Pushgateway, blackbox exporter, Loki and Grafana for the fruehlux pl
 | `deploy-env.sh` | Part of `deploy.sh`: bind address and secrets in `.env` |
 | `example.env` | Template for the git-ignored `.env` on the NAS |
 | `prometheus/prometheus.yml` | Scrape jobs on the NAS; the cluster's series arrive by remote write |
-| `blackbox/blackbox.yml` | Probe modules for the public addresses and WuffChat's AI notice |
+| `blackbox/blackbox.yml` | Probe modules for the public addresses, the redirect domains and WuffChat's AI notice |
 | `loki/loki.yaml` | Log storage, deleted after 14 days (ADR-0021) |
 | `umami/` | Umami: filter in front of it, set-up, monthly totals, deletion, dump and daily report |
 | `grafana/provisioning/`, `grafana/dashboards/` | Data sources, dashboards, alert rules and their delivery to Pushover |

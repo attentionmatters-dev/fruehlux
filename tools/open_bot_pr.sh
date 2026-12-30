@@ -8,17 +8,43 @@ set -euo pipefail
 
 branch="$1" title="$2" body="$3" auto="${4:-}"
 
+commit_changes() {
+  git add -A
+  # The same identity as the pull request's author. GitHub's squash merge adds the
+  # commit's author as co-author; the commit hygiene check accepts only bots there.
+  git -c user.name='fruehlux-bot[bot]' \
+    -c user.email='367011200+fruehlux-bot[bot]@users.noreply.github.com' \
+    commit -q -m "$title"
+}
+
 if [ -z "$(git status --porcelain)" ]; then
   echo "No changes."
   exit 0
 fi
 if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-  states="$(gh pr list --head "$branch" --state all --json state --jq '.[].state')"
-  if grep -qx OPEN <<<"$states"; then
-    echo "Branch $branch exists already; its pull request is still open."
+  # One line per pull request: state, number, mergeable, whether auto-merge is on.
+  pulls="$(gh pr list --head "$branch" --state all --json state,number,mergeable,autoMergeRequest \
+    --jq '.[] | [.state, .number, .mergeable, .autoMergeRequest != null] | @tsv')"
+  if open="$(grep -m1 '^OPEN' <<<"$pulls")"; then
+    IFS=$'\t' read -r _ number mergeable auto_on <<<"$open"
+    echo "Branch $branch exists already; its pull request #$number is still open."
+    # Another pull request changed the same lines first. The branch belongs to the
+    # bot, so it is built again from the current main.
+    if [ "$mergeable" = "CONFLICTING" ]; then
+      echo "::warning::Pull request #$number conflicts with main; renewing its branch."
+      git switch -q -c "$branch"
+      commit_changes
+      git push -q --force origin "$branch"
+    fi
+    # To hold a change back, close its pull request: switching off auto-merge lasts
+    # only until the next run.
+    if [ "$auto" = "--auto-merge" ] && [ "$auto_on" != "true" ]; then
+      echo "Turning auto-merge on again."
+      gh pr merge --auto --squash "$number"
+    fi
     exit 0
   fi
-  if [ -n "$states" ]; then
+  if [ -n "$pulls" ]; then
     # Closed on purpose, or merged and reverted: opening it again every run
     # would ignore that decision, staying silent would hide the standstill.
     echo "::warning::Branch $branch exists, but its pull request is closed. Delete the branch to have it opened again."
@@ -27,12 +53,7 @@ if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
   echo "Branch $branch exists without a pull request, an earlier run stopped halfway; opening it now."
 else
   git switch -c "$branch"
-  git add -A
-  # The same identity as the pull request's author. GitHub's squash merge adds the
-  # commit's author as co-author; the commit hygiene check accepts only bots there.
-  git -c user.name='fruehlux-bot[bot]' \
-    -c user.email='367011200+fruehlux-bot[bot]@users.noreply.github.com' \
-    commit -q -m "$title"
+  commit_changes
   git push -q origin "$branch"
 fi
 url="$(gh pr create --base main --head "$branch" --title "$title" --body "$body")"

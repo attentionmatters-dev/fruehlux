@@ -68,3 +68,15 @@ def test_the_recorded_rebuilds_are_valid(
         line.removeprefix("# TYPE ").startswith("outcome_fruehlux_")
         for line in capsys.readouterr().out.splitlines()
     )
+
+
+def test_a_failed_request_prints_nothing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fail(app: str) -> list[dict[str, Any]]:
+        raise OSError
+
+    monkeypatch.setattr(outcome_figures, "deployments", fail)
+    with pytest.raises(OSError):
+        main()
+    assert capsys.readouterr().out == ""

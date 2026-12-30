@@ -83,10 +83,12 @@ def deployments(app: str) -> list[dict[str, Any]]:
 
 def main() -> int:
     now = datetime.now(UTC)
-    sys.stdout.write(figures(rebuilds(REBUILDS.read_text(encoding="utf-8"))))
-    sys.stdout.write(
-        deployment_figures({app: deployment_seconds(deployments(app), now) for app in APPS})
+    # Everything is computed before the first line is written: the push replaces the
+    # whole group, so half of the figures would delete the other half.
+    text = figures(rebuilds(REBUILDS.read_text(encoding="utf-8"))) + deployment_figures(
+        {app: deployment_seconds(deployments(app), now) for app in APPS}
     )
+    sys.stdout.write(text)
     return 0
 
 

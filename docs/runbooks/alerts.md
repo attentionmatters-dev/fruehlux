@@ -18,13 +18,13 @@ The cluster changes only through Git. No step below edits it by hand.
 ### Website not reachable
 
 - **Meaning:** a public address has not answered for five minutes, seen from the owner's home network. "No probe results" means that the check itself is not running.
-- **Check:** open the address from elsewhere (`curl -sI <address>`). If it answers there, the owner's connection or the NAS is the cause, not the site. If one address fails, it is the application; if all fail, it is the server or the ingress.
+- **Check:** open the address from elsewhere (`curl -sI <address>`). If it answers there, the owner's connection or the NAS is the cause, not the site. If one address fails, it is the application; if all fail, it is the server or the ingress. A domain that only redirects (`apps/redirects/`) must answer with 301 or 308 itself.
 - **Remedy:** one application: revert its last tag bump (`apps/<app>/kustomization.yaml`). All addresses: continue with *No data from the cluster*; if that alert is silent, check ingress and certificates in the [ingress runbook](ingress.md).
 
 ### Certificate expires soon
 
 - **Meaning:** cert-manager renews 30 days before expiry; below 14 days several attempts have failed.
-- **Check:** do the DNS records still point to the server, and does the address answer over HTTP on port 80? Was the ingress or cert-manager changed lately? **Owner:** `tailscale ssh root@fruehlux-k3s kubectl get certificates,challenges -A`.
+- **Check:** the alert names the domain; the redirect domains have certificates of their own (`apps/redirects/`). Do the DNS records still point to the server, and does the address answer over HTTP on port 80? Was the ingress or cert-manager changed lately? **Owner:** `tailscale ssh root@fruehlux-k3s kubectl get certificates,challenges -A`.
 - **Remedy:** correct the record or revert the change; cert-manager then tries again by itself. Do not rebuild for this: Let's Encrypt limits new certificates per week.
 
 ### No data from the cluster

@@ -22,7 +22,7 @@ groups:
       datasourceUid: prometheus
       model:
         refId: A
-        expr: 1 - probe_success{job="blackbox-https"}
+        expr: 1 - probe_success{job=~"blackbox-https|blackbox-redirects"}
         instant: true
     - refId: B
       datasourceUid: __expr__
@@ -51,7 +51,7 @@ groups:
       datasourceUid: prometheus
       model:
         refId: A
-        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400
+        expr: (probe_ssl_earliest_cert_expiry{job=~"blackbox-https|blackbox-redirects"} - time()) / 86400
         instant: true
     - refId: B
       datasourceUid: __expr__

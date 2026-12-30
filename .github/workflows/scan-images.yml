@@ -79,14 +79,7 @@ jobs:
             echo "outcome_fruehlux_scan_timestamp_seconds{app=\"$APP\"} $(date +%s)"
           } > "$RUNNER_TEMP/figures.prom"
 
-      - uses: ./.github/actions/push-figures
-        if: github.ref == 'refs/heads/main'
-        with:
-          file: ${{ runner.temp }}/figures.prom
-          group: outcome_fruehlux_scan/app/${{ matrix.app }}
-          client-id: ${{ vars.TAILSCALE_METRICS_CLIENT_ID }}
-          nas: ${{ vars.NAS_TAILNET_ADDRESS }}
-
+      # Before the figures: a failed push must not swallow the finding.
       - name: Open an issue
         if: steps.scan.outputs.update == 'true' && github.event_name != 'pull_request'
         env:
@@ -100,3 +93,11 @@ jobs:
             gh issue create --title "$title" --body \
               "The nightly scan asks for an update of the deployed images: rebuild the application's image with the current base image and dependencies, and update images of others in apps/$APP. Close this issue when the next scan is clean."
           fi
+
+      - uses: ./.github/actions/push-figures
+        if: github.ref == 'refs/heads/main'
+        with:
+          file: ${{ runner.temp }}/figures.prom
+          group: outcome_fruehlux_scan/app/${{ matrix.app }}
+          client-id: ${{ vars.TAILSCALE_METRICS_CLIENT_ID }}
+          nas: ${{ vars.NAS_TAILNET_ADDRESS }}

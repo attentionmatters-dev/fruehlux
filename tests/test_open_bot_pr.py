@@ -86,13 +86,29 @@ def test_branch_without_pull_request_gets_one(tmp_path: Path) -> None:
 
 
 def test_open_pull_request_is_left_alone(tmp_path: Path) -> None:
-    output, calls = run(tmp_path, branch_exists=True, states="CLOSED\nOPEN\n")
+    states = "CLOSED\t1\tUNKNOWN\tfalse\nOPEN\t2\tMERGEABLE\ttrue\n"
+    output, calls = run(tmp_path, branch_exists=True, states=states)
     assert "still open" in output
     assert calls == "pr list\n"
 
 
 @pytest.mark.parametrize("state", ["CLOSED", "MERGED"])
 def test_closed_pull_request_is_reported(tmp_path: Path, state: str) -> None:
-    output, calls = run(tmp_path, branch_exists=True, states=f"{state}\n")
+    output, calls = run(tmp_path, branch_exists=True, states=f"{state}\t1\tUNKNOWN\tfalse\n")
     assert "::warning::" in output
     assert calls == "pr list\n"
+
+
+def test_conflicting_pull_request_is_renewed_from_main(tmp_path: Path) -> None:
+    output, calls = run(tmp_path, branch_exists=True, states="OPEN\t2\tCONFLICTING\ttrue\n")
+    assert "renewing" in output
+    assert calls == "pr list\n"
+    remote = tmp_path / "remote"
+    assert git(remote, "show", "bot/x:file") == "new"
+    assert git(remote, "rev-parse", "bot/x~1") == git(remote, "rev-parse", "main")
+
+
+def test_lost_auto_merge_is_turned_on_again(tmp_path: Path) -> None:
+    output, calls = run(tmp_path, branch_exists=True, states="OPEN\t2\tMERGEABLE\tfalse\n")
+    assert "auto-merge" in output
+    assert calls == "pr list\npr merge\n"
