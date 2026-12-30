@@ -1,12 +1,12 @@
 ---
 title: "ADR-0036: The NAS deploys the monitoring stack itself"
 date: 2026-12-21
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0036 – The NAS deploys the monitoring stack itself
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-21  
 **Author:** kemperfekt  
 **Amends:** [ADR-0034](0034-metrics-stack-on-synology.md) (deployment of the stack)
