@@ -107,6 +107,13 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Strengths and weaknesses:** every automatic change passes the same checks as any other; the app's key is one more long-lived secret that can write to this repository; it lives only in environments that only `main` may use.
 - **What goes wrong:** the key is missing or revoked, the workflows fail at *Create bot token*.
 
+## Immediate delivery
+
+- **Purpose:** a new version of the website or WuffChat is live minutes after its merge ([ADR-0025](architecture/adr/0025-deliver-new-versions-immediately.md)). The application starts *Update images* itself; *Record deployment* waits until its public address answers with the new commit and records the time.
+- **Why:** GitHub skips most scheduled runs, so versions waited for hours. The way through a pull request with checks stays as it is.
+- **Strengths and weaknesses:** a delivery that does not arrive is noticed, and the time ends where a visitor sees the version; one more GitHub App with a key per application.
+- **What goes wrong:** the job *Start delivery* in the application fails (key missing or app not installed) and the hourly run delivers later; or *Record deployment* fails because the version does not answer within 15 minutes, then check Flux with the GitOps runbook.
+
 ## Fixed public addresses
 
 - **Purpose:** one IPv4 and one IPv6 address that DNS points to and that survive a server replacement ([ADR-0018](architecture/adr/0018-ingress-and-tls.md)).

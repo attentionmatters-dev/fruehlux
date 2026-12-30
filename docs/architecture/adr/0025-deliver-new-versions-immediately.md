@@ -1,12 +1,12 @@
 ---
 title: "ADR-0025: Deliver new versions immediately"
 date: 2026-12-29
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0025 – Deliver new versions immediately
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-29  
 **Author:** attentionmatters-dev  
 **Amends:** [ADR-0017](0017-gitops-with-flux-and-sops.md) (what starts the update of an image tag)

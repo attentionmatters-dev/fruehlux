@@ -9,7 +9,7 @@ Guiding rule: **the platform provides what every application needs in the same w
 | Topic | Platform (fruehlux) | Application |
 | --- | --- | --- |
 | Build | – | Builds, tests and scans its container image in its own CI and publishes it to GitHub Container Registry, public, with an immutable time-sortable tag `main-<YYYYMMDDHHMMSS>-<short sha>` |
-| Delivery and updates | Detects new tags, opens a pull request per version, merges it when green, Flux rolls it out (ADR-0017) | Decides what reaches `main`; every published tag may be deployed |
+| Delivery and updates | Opens a pull request per new tag, merges it when green, Flux rolls it out (ADR-0017); measures the time until the version answers (ADR-0025) | Decides what reaches `main`; every published tag may be deployed; starts *Update images* after publishing and answers `/version` with its commit |
 | Rollback, start, stop | Revert of the update pull request; replicas `0` or `1` in Git | Says how many replicas it tolerates |
 | Runtime hardening | Own namespace, non-root, read-only root file system, resource requests and limits, network policy (out: only what is declared; in: only from the ingress, planned once it is tested that health probes still pass) | Runs under these constraints and declares port, memory, CPU and outbound destinations |
 | Secrets | Stores and encrypts them (SOPS, workflow *Encrypt secrets*), delivers them as environment variables | Names the secrets it needs; never puts them in the image, the repository or the frontend |

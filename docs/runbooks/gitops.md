@@ -14,7 +14,7 @@ How applications reach the cluster ([ADR-0017](../architecture/adr/0017-gitops-w
 
 ## Daily operation
 
-- **New DogBot or landing page version:** nothing to do. *Update images* runs every 15 minutes per application and opens a pull request that merges on green checks; Flux deploys it within a minute.
+- **New DogBot or landing page version:** nothing to do. the application starts *Update images* after publishing (hourly run as fallback), which opens a pull request that merges on green checks; Flux deploys it within a minute. *Record deployment* waits for the new version and fails if it does not answer within 15 minutes.
 - **Roll back:** revert the bump pull request.
 - **Check DogBot before story 6:** `tailscale ssh root@fruehlux-k3s`, then `kubectl -n dogbot port-forward svc/dogbot 8000:80 &` and `curl -s localhost:8000/healthz` (answers `ok`).
 - **Start or stop DogBot:** set `replicas` in `apps/dogbot/deployment.yaml` to 1 or 0 by pull request.
@@ -36,5 +36,6 @@ Nothing to do: the apply job installs the platform key and fails unless every Fl
 | Apply step *Join the tailnet* fails | `TAILSCALE_CI_CLIENT_ID` missing, or the trust credential lacks `tag:ci` | Cluster runbook, Tailscale step |
 | DogBot pod in `ImagePullBackOff` | Registry token expired or missing | New token in `GHCR_PULL_TOKEN`, run *Encrypt secrets* |
 | *Update images* warns `Cannot list tags … HTTP 403/404` | No image yet, or step 7 missing | Step 7 |
+| *Record deployment* fails | The new version does not answer at `/version` within 15 minutes | Check the pods and Flux; revert the tag bump to roll back |
 | Bot pull request has no checks | `BOT_CLIENT_ID` or `BOT_PRIVATE_KEY` missing or the app not installed | Step 1 |
 | Nothing syncs after a new server | Flux manifests missing on `main` when the server booted | Step 2, then recreate |
