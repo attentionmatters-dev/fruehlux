@@ -69,16 +69,21 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 | Server memory low | less than 10 % memory is available for 10 minutes |
 | Server disk filling up | less than 15 % of the root disk is free for 30 minutes |
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
+| Delivery to the cluster failing | a Flux object (Git source, Kustomization, chart, release) has not been ready for 10 minutes, or the cluster does not report the state of Flux |
 | Monitoring deploy failed | the daily deployment rolled back because a service did not answer |
 | Monitoring deploy not running | the daily deployment has not reported for more than 26 hours, or its data has been missing entirely for an hour |
 | Key expires soon | a key or token expires in less than 14 days, or has expired; repeated every three days |
 | Key expiry check not running | the daily check has not reported for more than 50 hours, or its data has been missing entirely for an hour |
 | WuffChat AI notice missing | the chat page has not stated "Balu ist eine KI" for 30 minutes (probe once a minute, EU AI Act Art. 50) |
+| WuffChat cannot reach its model | the chat's model check has failed for 10 minutes; the page itself is up |
+| WuffChat did not answer a visitor | a call to the model failed in the last hour, for example because the budget is used up; read from the logs, no content of a message is involved |
 | WuffChat evaluation below target | the weekly evaluation pushed a quality below 85 % or a failed check (role, risky advice) |
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days, or its data has been missing entirely for an hour |
 | Klarflux daily run missing | the daily run has not pushed its figures for more than 26 hours (failed or not started), or they have been missing entirely for an hour |
 | Web analytics clean-up overdue | deletion after 90 days and the dump have not succeeded for more than 26 hours, or their data has been missing entirely for an hour |
 | Klarflux sorted out too many wrongly | the latest weekly sample found more than 1 in 20 postings sorted out wrongly (klarflux quality goal Q6) |
+
+What each alert means and what to do about it is in the [alert runbook](../docs/runbooks/alerts.md); a new rule needs an entry there, a test checks it.
 
 An outage of the NAS itself silences every rule. The dead man's switch covers that (ADR-0034): the rule *Heartbeat* fires as long as Prometheus and Grafana work and pings a check on healthchecks.io every five minutes; if the pings stop for ten minutes, healthchecks.io alerts through Pushover.
 

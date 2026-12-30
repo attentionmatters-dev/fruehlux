@@ -200,7 +200,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## kube-state-metrics
 
-- **Purpose:** turns the state of Kubernetes objects into metrics: which pods run, restart or wait, and how many replicas a deployment wants and has.
+- **Purpose:** turns the state of Kubernetes objects into metrics: which pods run, restart or wait, how many replicas a deployment wants and has, and whether each Flux object is ready.
 - **Why:** the kubelet reports resource use, but not whether a workload is healthy from Kubernetes' point of view; this is the standard source for that.
 - **Strengths and weaknesses:** small and read-only; describes only the object kinds listed in its configuration (no secrets, no config maps).
-- **What goes wrong:** it stops, and workload panels go empty while node panels still show data; noticed in the dashboards.
+- **What goes wrong:** it stops, and workload panels go empty while node panels still show data; the alert "Delivery to the cluster failing" fires, because the state of Flux is missing.
