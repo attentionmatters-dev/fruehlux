@@ -13,4 +13,4 @@ resources:
   - secret.sops.yaml
 images:
   - name: ghcr.io/attentionmatters-dev/dogbot
-    newTag: main-20261230133300-50723ec
+    newTag: main-20261230202342-3c4fd2b
