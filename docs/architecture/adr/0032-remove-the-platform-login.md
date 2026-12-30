@@ -1,12 +1,12 @@
 ---
 title: "ADR-0032: Remove the platform login"
 date: 2026-12-18
-status: Accepted
+status: Superseded by ADR-0041
 ---
 
 # ADR-0032 – Remove the platform login
 
-**Status:** Accepted (merged by the owner on 2026-12-18)
+**Status:** Superseded by [ADR-0041](0041-platform-sign-in-with-google.md) (accepted, merged by the owner on 2026-12-18)
 **Date:** 2026-12-18
 **Author:** kemperfekt
 
