@@ -70,7 +70,7 @@ jobs:
       - name: Check that the platform key can be unsealed
         run: |
           sops --decrypt --input-type json --output-type binary infra/hetzner/sops-age-key.sops.json |
-            grep -q '^AGE-SECRET-KEY-'
+            grep '^AGE-SECRET-KEY-' > /dev/null
       - name: Take a snapshot as the way back
         run: python3 tools/rebuild_server.py snapshot
       - name: Create a one-time Tailscale key for the first boot
