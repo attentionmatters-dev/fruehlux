@@ -8,6 +8,9 @@ scan:
   skip-dirs:
     - themes
     - .terraform
+  # Trivy knows only requirements.txt by itself.
+  file-patterns:
+    - "pip:requirements-.*\\.txt"
 severity:
   - HIGH
   - CRITICAL

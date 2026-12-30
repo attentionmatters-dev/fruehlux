@@ -87,13 +87,15 @@ def main(argv: list[str]) -> int:
     if not kustomization.exists():
         print(f"{kustomization} does not exist; nothing to update.")
         return 0
+    text = kustomization.read_text(encoding="utf-8")
     try:
         tags = registry_tags(os.environ["GH_TOKEN"], repository)
     except urllib.error.HTTPError as error:
-        # No image yet, or this repository has no read access to the package.
-        print(f"::warning::Cannot list tags of ghcr.io/{repository}: HTTP {error.code}")
-        return 0
-    text = kustomization.read_text(encoding="utf-8")
+        # Fine only before the first image. Later it means that no new version arrives.
+        deployed = TAG.match(current_tag(text)) is not None
+        level = "error" if deployed else "warning"
+        print(f"::{level}::Cannot list tags of ghcr.io/{repository}: HTTP {error.code}")
+        return int(deployed)
     candidate = newest(tags)
     if candidate is None or not is_newer(candidate, current_tag(text)):
         print("No newer image.")

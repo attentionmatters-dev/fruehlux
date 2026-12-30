@@ -32,6 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: Compute the figures
+        shell: bash  # with pipefail: a failed computation must not push its remains
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/outcome_figures.py | tee "$RUNNER_TEMP/figures.prom"

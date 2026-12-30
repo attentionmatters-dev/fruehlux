@@ -67,6 +67,9 @@ jobs:
             echo "::error::AWS_BOOTSTRAP_SECRET_ACCESS_KEY should have 40 characters, has ${#secret}."
             exit 1
           fi
+          # GitHub hides the secrets as stored; the cleaned values are new to it.
+          echo "::add-mask::$id"
+          echo "::add-mask::$secret"
           echo "AWS_ACCESS_KEY_ID=$id" >> "$GITHUB_ENV"
           echo "AWS_SECRET_ACCESS_KEY=$secret" >> "$GITHUB_ENV"
       - name: Sign in with the bootstrap role

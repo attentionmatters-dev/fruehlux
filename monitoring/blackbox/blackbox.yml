@@ -10,6 +10,18 @@ modules:
       fail_if_not_ssl: true
       preferred_ip_protocol: ip4
       ip_protocol_fallback: true
+  # Domains that only redirect. Not followed: the answer and the certificate must
+  # be those of the domain itself, not of the page it leads to.
+  https_redirect:
+    prober: http
+    timeout: 10s
+    http:
+      method: GET
+      valid_status_codes: [301, 308]
+      follow_redirects: false
+      fail_if_not_ssl: true
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: true
   # WuffChat's chat page must state that Balu is an AI (EU AI Act Art. 50,
   # dogbot docs/quality.md Q8); the probe fails when the phrase is missing.
   ai_notice:
