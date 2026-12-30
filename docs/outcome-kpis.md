@@ -28,7 +28,7 @@ The project page shows four measured values, each with its target and the norm b
 | Figure | Target | Norm |
 | --- | --- | --- |
 | **Availability:** share of successful probes of the public addresses, last 30 days | ≥ 99 % | ISO/IEC 25010, availability |
-| **Rebuild:** average duration of a rebuild from code | ≤ 60 min (O5 of ADR-0029) | ISO/IEC 25010, recoverability |
+| **Rebuild:** duration of the last rebuild from code | ≤ 60 min (O5 of ADR-0029) | ISO/IEC 25010, recoverability |
 | **Deployment:** average of 30 days, from merge until the new version answers | ≤ 10 min | DORA, change lead time |
 | **Open critical findings:** findings of severity critical with an available fix in the deployed images, nightly scan (`scan-images.yml`); left out when the scan is older than 48 hours | 0 | ISO/IEC 25010, security |
 
