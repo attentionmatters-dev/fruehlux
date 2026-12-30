@@ -1,7 +1,7 @@
 """fruehlux's own figures for the project page (docs/outcome-kpis.md).
 
-Prints them in the Prometheus text format for the Pushgateway: the average
-duration, the number and the day of the last of the rebuilds recorded in
+Prints them in the Prometheus text format for the Pushgateway: the duration
+and the day of the last rebuild, the average and the number of those recorded in
 ``docs/rebuilds.toml``, and the average deployment time of the last 30 days from
 the GitHub deployments that ``tools/deployments.py`` records (ADR-0025).
 
@@ -42,10 +42,12 @@ def figures(entries: list[tuple[datetime, datetime]]) -> str:
     if not entries:
         return ""
     average = sum((end - start).total_seconds() for start, end in entries) / len(entries)
+    start, end = max(entries)
     values = {
+        "last_seconds": (end - start).total_seconds(),
         "avg_seconds": average,
         "count": len(entries),
-        "last_timestamp_seconds": max(end for _, end in entries).timestamp(),
+        "last_timestamp_seconds": end.timestamp(),
     }
     return "".join(
         f"# TYPE {PREFIX}{name} gauge\n{PREFIX}{name} {value:.0f}\n"
