@@ -239,3 +239,43 @@ def test_ai_notice_is_probed_and_alerts_when_missing() -> None:
     assert rule["ai-notice-missing"]["noDataState"] == "Alerting"
     assert {"wuffchat-quality", "wuffchat-eval-stale"} <= set(rule)
     assert {"klarflux-run-missing", "klarflux-sample-miss"} <= set(rule)
+
+
+def test_every_alert_has_a_runbook_entry_and_a_line_in_the_readme() -> None:
+    # Quality goal Q4: an alert without a remedy only wakes the owner.
+    runbook = (ROOT.parent / "docs/runbooks/alerts.md").read_text(encoding="utf-8").splitlines()
+    entries = [line.removeprefix("### ") for line in runbook if line.startswith("### ")]
+    assert sorted(entries) == sorted(rule["title"] for rule in all_rules())
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for title in set(entries) - {"Heartbeat"}:
+        assert f"| {title} |" in readme, title
+
+
+def test_failing_delivery_alerts_from_the_state_the_cluster_reports() -> None:
+    rule = next(r for r in all_rules() if r["uid"] == "delivery-failing")
+    assert "flux_ready" in rule["data"][0]["model"]["expr"]
+    assert rule["noDataState"] == "Alerting"
+    # Longer than the timeout of a Kustomization, or every rollout alerts.
+    assert rule["for"] == "10m"
+    path = ROOT.parent / "platform/monitoring/kube-state-metrics.yaml"
+    release = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))[1]
+    config = release["spec"]["values"]["customResourceState"]["config"]["spec"]["resources"]
+    kinds = {resource["groupVersionKind"]["kind"] for resource in config}
+    assert kinds == {"GitRepository", "HelmRepository", "Kustomization", "HelmRelease"}
+    for resource in config:
+        assert resource["metricNamePrefix"] == "flux"
+        assert [metric["name"] for metric in resource["metrics"]] == ["ready"]
+
+
+def test_wuffchat_alerts_when_it_cannot_answer() -> None:
+    rules = {r["uid"]: r for r in all_rules()}
+    jobs = {job["job_name"]: job for job in load("prometheus/prometheus.yml")["scrape_configs"]}
+    targets = jobs["blackbox-model-check"]["static_configs"][0]["targets"]
+    assert targets == ["https://app.wuffchat.de/model-check"]
+    assert rules["wuffchat-model-down"]["noDataState"] == "Alerting"
+    logs = rules["wuffchat-no-answer"]
+    assert logs["data"][0]["datasourceUid"] == "loki"
+    # The text dogbot writes when a call to the model fails (app/dogbot/api.py).
+    assert "model call failed" in logs["data"][0]["model"]["expr"]
+    # No failure means no log line, so missing data is the good case.
+    assert logs["noDataState"] == "OK"

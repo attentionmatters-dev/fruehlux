@@ -36,6 +36,67 @@ groups:
             type: gt
             params:
             - 0
+  - uid: wuffchat-model-down
+    title: WuffChat cannot reach its model
+    condition: B
+    for: 10m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: WuffChat has not reached its model at OpenAI for 10 minutes; the page is up, but Balu cannot answer.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: 1 - probe_success{job="blackbox-model-check"}
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  # An exhausted budget shows only here: OpenAI reports it for real answers alone.
+  # Five minutes bridge a restart of Loki; the count covers the last hour.
+  - uid: wuffchat-no-answer
+    title: WuffChat did not answer a visitor
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: "In the last hour, Balu could not answer {{ $values.A }} message(s): the call to the model failed."
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: loki
+      model:
+        refId: A
+        expr: sum(count_over_time({cluster="fruehlux", namespace="dogbot"} |= "model call failed" [1h]))
+        queryType: instant
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
   - uid: wuffchat-quality
     title: WuffChat evaluation below target
     condition: B

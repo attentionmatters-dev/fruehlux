@@ -55,6 +55,25 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox:9115
 
+  # Whether WuffChat can reach its model (dogbot #125). The address asks OpenAI
+  # for free and at most every two minutes; the health check above does not.
+  - job_name: blackbox-model-check
+    scrape_interval: 1m
+    scrape_timeout: 15s
+    metrics_path: /probe
+    params:
+      module: [https_2xx]
+    static_configs:
+      - targets:
+          - https://app.wuffchat.de/model-check
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
   - job_name: blackbox-exporter
     static_configs:
       - targets: ["blackbox:9115"]

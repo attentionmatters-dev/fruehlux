@@ -180,6 +180,35 @@ groups:
             type: gt
             params:
             - 3
+  - uid: delivery-failing
+    title: Delivery to the cluster failing
+    condition: B
+    for: 10m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: '{{ if $labels.name }}{{ $labels.customresource_kind }} {{ $labels.name }} has not been ready for 10 minutes; new versions may not arrive.{{ else }}The cluster has not reported the state of Flux for 10 minutes.{{ end }}'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: 1 - min by (customresource_kind, name) (flux_ready{cluster="fruehlux"})
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
   - uid: monitoring-deploy-failed
     title: Monitoring deploy failed
     condition: B
