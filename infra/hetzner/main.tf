@@ -5,6 +5,14 @@ locals {
     project    = "fruehlux"
     managed-by = "terraform"
   }
+
+  # Used at the first boot of a new server and by the workflow "Rebuild server".
+  cloud_init = templatefile("${path.module}/cloud-init.yaml.tftpl", {
+    hostname          = var.hostname
+    k3s_version       = var.k3s_version
+    flux_base_url     = "https://raw.githubusercontent.com/attentionmatters-dev/fruehlux/main/clusters/fruehlux/flux-system"
+    tailscale_authkey = tailscale_tailnet_key.server.key
+  })
 }
 
 # Public key without a private key: its private half was discarded when it was
@@ -78,12 +86,7 @@ resource "hcloud_server" "k3s" {
     ipv6         = hcloud_primary_ip.ipv6.id
   }
 
-  user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
-    hostname          = var.hostname
-    k3s_version       = var.k3s_version
-    flux_base_url     = "https://raw.githubusercontent.com/attentionmatters-dev/fruehlux/main/clusters/fruehlux/flux-system"
-    tailscale_authkey = tailscale_tailnet_key.server.key
-  })
+  user_data = local.cloud_init
 
   lifecycle {
     # The server is kept (owner, 2026-12-29): a deleted one may not come back,

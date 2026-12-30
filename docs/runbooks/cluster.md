@@ -77,6 +77,19 @@ Lessons from the first setup on 2026-12-08: the bootstrap user lacked the rights
 - Destroy, once the protection is removed: *Actions → Destroy cluster*, type `hetzner`. Removing the old device `fruehlux-k3s` in the Tailscale admin console keeps the name tidy but is not required: the apply job finds the new server by its tag.
 - Recreate: run *Actions → Terraform* on `main` by hand. The job installs the platform's SOPS key and is green only once every Flux Kustomization is `Ready` (ADR-0028).
 
+## Rebuild without deleting the server
+
+The workflow *Rebuild server* sets up the running server again from code with Hetzner's *Rebuild* and measures the time (#268). The server keeps its ID, type and addresses; only the content of its disk is replaced. **Every site and the chat are offline meanwhile, so each start needs the owner's explicit yes.**
+
+1. Start *Actions → Rebuild server* on `main` with `action` = `rebuild` and type `fruehlux-k3s` to confirm.
+2. The run checks the public addresses and the platform key, takes a snapshot, creates a fresh one-time Tailscale key and only then rebuilds. If one of these steps fails, the server is untouched.
+3. It installs the platform key, waits for Flux and for every public address, and deletes the snapshot. Add the record from the run's summary to [`rebuilds.toml`](../rebuilds.toml).
+4. Remove the old, offline device `fruehlux-k3s` in the Tailscale admin console; the new one may carry a suffix until it is renamed.
+
+**Way back:** if the run fails after the rebuild, first read which step failed; a failed key or Flux step can be repeated with *Terraform* on `main`. Otherwise start the workflow with `action` = `restore`: it rebuilds the same server from the snapshot. The snapshot stays until a rebuild succeeds or `action` = `cleanup` deletes it.
+
+**Lost with every rebuild:** what lives only on the server, that is local logs, counters in memory and the TLS certificates. cert-manager requests new certificates; Let's Encrypt issues at most five per week for the same names, so do not rebuild more than three times a week.
+
 ## Log retention
 
 No log on the server is older than 14 days ([ADR-0021](../architecture/adr/0021-log-retention-14-days.md)). Check over Tailscale SSH:

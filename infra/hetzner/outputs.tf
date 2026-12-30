@@ -17,3 +17,9 @@ output "server_type" {
   description = "Server type, as a check on running costs."
   value       = hcloud_server.k3s.server_type
 }
+
+output "cloud_init" {
+  description = "Configuration for the first boot, read by the workflow \"Rebuild server\". Holds the one-time Tailscale key."
+  value       = local.cloud_init
+  sensitive   = true
+}
