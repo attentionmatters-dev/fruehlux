@@ -23,11 +23,9 @@ end = 2027-01-02T10:20:00Z
 """
 
 
-def test_last_rebuild_average_and_count() -> None:
+def test_duration_and_day_of_the_last_rebuild() -> None:
     text = figures(rebuilds(TWO))
     assert "outcome_fruehlux_rebuild_last_seconds 1200\n" in text
-    assert "outcome_fruehlux_rebuild_avg_seconds 2400\n" in text
-    assert "outcome_fruehlux_rebuild_count 2\n" in text
     assert "outcome_fruehlux_rebuild_last_timestamp_seconds 1798885200\n" in text
 
 
