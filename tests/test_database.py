@@ -203,3 +203,37 @@ def test_the_copy_is_checked_for_being_complete_not_for_its_size() -> None:
     dump = (ROOT / "scripts" / "dump.sh").read_text()
     assert "dump complete" in dump
     assert "wc -c" not in dump
+
+
+def waited(tmp_path: Path, refusals: int) -> subprocess.CompletedProcess[str]:
+    """Run wait.sh with a Postgres that refuses the first connections."""
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    count = tmp_path / "count"
+    count.write_text("0")
+    ready = f'n=$(cat {count}); echo $((n + 1)) > {count}; [ "$n" -ge {refusals} ]'
+    for name, body in (("pg_isready", ready), ("sleep", "true")):
+        (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+        (tools / name).chmod(0o755)
+    return subprocess.run(
+        ["sh", "-eu", str(ROOT / "scripts" / "wait.sh")],
+        env={"PATH": f"{tools}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_the_jobs_wait_for_postgres_instead_of_failing_at_once(tmp_path: Path) -> None:
+    """A pod that has just started can be refused until the network policies apply to it."""
+    result = waited(tmp_path, refusals=3)
+    assert result.returncode == 0
+    assert "reachable after 6 seconds" in result.stdout
+    for name in ("dump.sh", "roles.sh"):
+        assert ". /scripts/wait.sh" in (ROOT / "scripts" / name).read_text()
+
+
+def test_the_wait_ends_after_a_minute(tmp_path: Path) -> None:
+    result = waited(tmp_path, refusals=1000)
+    assert result.returncode == 1
+    assert "not reachable after 60 seconds" in result.stdout
