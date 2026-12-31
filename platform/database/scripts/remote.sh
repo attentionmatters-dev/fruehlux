@@ -11,6 +11,9 @@ RCLONE_CONFIG_BOX_USER="$(cat /box/BOX_USER)"
 export RCLONE_CONFIG_BOX_USER
 export RCLONE_CONFIG_BOX_PORT=23
 export RCLONE_CONFIG_BOX_KNOWN_HOSTS_FILE=/box/KNOWN_HOSTS
+# The box offers several kinds of host key and only the Ed25519 one is recorded: without
+# this line rclone asks for another kind and the comparison fails.
+export RCLONE_CONFIG_BOX_HOST_KEY_ALGORITHMS=ssh-ed25519
 RCLONE_CONFIG_BOX_PASS="$(rclone obscure - < /box/BOX_PASSWORD)"
 export RCLONE_CONFIG_BOX_PASS
 export RCLONE_CONFIG_COPY_TYPE=crypt

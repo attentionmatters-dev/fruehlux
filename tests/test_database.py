@@ -188,3 +188,11 @@ def test_a_late_database_copy_alerts_also_when_no_copy_ever_succeeded() -> None:
     job = kind("copy.yaml", "CronJob")
     assert f'namespace="{job["metadata"]["namespace"]}"' in expr
     assert f'cronjob="{job["metadata"]["name"]}"' in expr
+
+
+def test_rclone_asks_for_the_kind_of_host_key_that_is_recorded() -> None:
+    """The recorded key is Ed25519; another kind offered by the box fails the comparison."""
+    remote = (ROOT / "scripts" / "remote.sh").read_text()
+    script = (REPO / "tools" / "encrypt_database_secrets.sh").read_text()
+    assert "ssh-keyscan -p 23 -t ed25519" in script
+    assert "RCLONE_CONFIG_BOX_HOST_KEY_ALGORITHMS=ssh-ed25519" in remote
