@@ -211,3 +211,11 @@ A short entry for each building block of the platform: what it is for, why it wa
 - **Why:** a rebuilt server loses its disk, so data needs a home that comes back by itself; a full copy every hour costs nothing and needs no operator, while a continuous backup to object storage costs every month for a gain one user does not need.
 - **Strengths and weaknesses:** two official images, five short scripts, a copy that any Postgres can read once decrypted; up to an hour of data is lost with the server, and a full copy every hour only suits small databases.
 - **What goes wrong:** the copy job fails or the storage box is full (the latest copy grows old), or an empty database cannot read the storage box and does not start, on purpose, so that it never replaces a database that has a copy ([runbook](runbooks/database.md)).
+
+## Sign-in with Google
+
+- **Purpose:** proves who a visitor of a protected application is: oauth2-proxy sends the visitor to Google and passes the verified e-mail address to the application, which decides itself who is invited ([ADR-0041](architecture/adr/0041-platform-sign-in-with-google.md)). Built in `platform/sign-in/`, not delivered to the cluster yet; the first application behind it is klarflux in `apps/klarflux/`.
+- **Why:** every application with accounts would otherwise build its own sign-in; one small service is switched on per route with one annotation, and no password is stored on the platform.
+- **Strengths and weaknesses:** small, no user database, replaceable; it only says who somebody is, not what they may do, and an application that trusts the passed address must be reachable through the ingress only.
+- **What goes wrong:** the OAuth client is wrong or expired (nobody can sign in, the page of the sign-in shows an error), or the sign-in is down (protected applications answer with an error instead of their pages) ([runbook](runbooks/sign-in.md)).
+

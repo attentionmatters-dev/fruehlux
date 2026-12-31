@@ -13,7 +13,8 @@
 #   apps/klarflux/database.sops.yaml           the address of its database, and
 #   platform/database/role-klarflux.sops.yaml  the same password for Postgres;
 #                                              both written once and then kept
-# and renews the annotation that restarts the application.
+# and renews the annotations that restart the application and, with a new
+# password, run the job that creates its user and database.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -66,6 +67,8 @@ stringData:
 YAML
   encrypt "$app" database.sops.yaml
   encrypt "$database" role-klarflux.sops.yaml
+  # A new password: the job that creates the user and the database runs again.
+  stamp "$database/roles.yaml"
 fi
 list "$app" database.sops.yaml
 list "$database" role-klarflux.sops.yaml

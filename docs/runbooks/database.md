@@ -16,6 +16,7 @@ Postgres for the applications, with an hourly copy outside the cluster ([ADR-004
 - **Copy:** the cron job `copy` runs every hour: `pg_dumpall` writes all roles and databases into one file, rclone encrypts it and writes it to the folder `copies` on the storage box, as `all-<time>.sql.gz.bin`. Copies older than 14 days are removed; the box keeps snapshots of its own.
 - **Restore:** when Postgres starts with an empty data folder, its init container fetches the latest copy, and Postgres loads it before it accepts connections. With no copy on the box it starts empty. If the box cannot be read, it does not start.
 - **Keys:** `keys.sops.yaml` holds the password of Postgres and the password that encrypts the copies. It is written once and never replaced: a new password could not read the old copies. It can be read with the platform key only ([GitOps runbook](gitops.md)).
+- **Applications:** the job `roles` gives every application a user and a database of its own, from one secret per application (`role-<application>`). *Encrypt secrets* writes that secret together with the address the application uses, once, and the job runs again whenever a new one is added. An application also needs a rule in `network-policy.yaml` to reach Postgres.
 
 ## Rehearsing the restore
 

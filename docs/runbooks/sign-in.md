@@ -1,0 +1,31 @@
+---
+title: "Runbook: sign-in"
+description: "How the sign-in with Google and the first application behind it are set up, and what to do when nobody can sign in."
+---
+
+# Runbook: sign-in
+
+The platform's sign-in ([ADR-0041](../architecture/adr/0041-platform-sign-in-with-google.md)) lives in `platform/sign-in/`: oauth2-proxy, the Traefik middleware `google` and one route per protected domain for `/oauth2`. The first application behind it is klarflux in `apps/klarflux/`.
+
+**State:** built, not delivered. The cluster reads `platform/sign-in/` once `clusters/fruehlux/sign-in.yaml` exists, and klarflux once it is listed in `apps/kustomization.yaml`; both are added after the one-time setup and after the database runs ([database runbook](database.md)).
+
+## One-time setup
+
+1. **Owner:** create an OAuth client of the type "web application" in the Google Cloud console, with the redirect address `https://app.klarflux.de/oauth2/callback`, and store its ID and secret as the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` of the environment `production`.
+2. **Owner:** store the e-mail addresses that may use klarflux, separated by commas, as the secret `KLARFLUX_INVITED`; optionally the model key as `KLARFLUX_ANTHROPIC_API_KEY`.
+3. Run *Actions → Encrypt secrets*. It writes the secret of the sign-in, the secrets of klarflux and, once only, the password of its database, and opens a pull request.
+4. Deliver: a pull request adds `clusters/fruehlux/sign-in.yaml` and lists `klarflux` in `apps/kustomization.yaml`.
+
+## How it works
+
+- **A request:** Traefik asks the sign-in before every request to a protected route. A signed-in visitor passes, and the application receives the verified address in the header `X-Auth-Request-Email`; anyone else is sent to Google and comes back to `/oauth2/callback` under the same domain.
+- **Who may use an application:** any Google account passes the sign-in. The application compares the address with its own list; klarflux reads it from `KLARFLUX_INVITED`.
+- **A further application:** add its domain as a rule in `platform/sign-in/ingress.yaml`, its redirect address to the OAuth client, and the annotation `traefik.ingress.kubernetes.io/router.middlewares: sign-in-google@kubernetescrd` to its route.
+- **New secrets:** every run of *Encrypt secrets* creates a new cookie secret, so everyone signs in again.
+
+## Typical failures
+
+- **Google shows "redirect_uri_mismatch":** the redirect address of the domain is missing in the OAuth client.
+- **Everyone is sent to Google again and again:** the cookie is not accepted; check that the route for `/oauth2` exists for the domain and that the clock of the server is right.
+- **A signed-in visitor sees "not invited":** the address is not in `KLARFLUX_INVITED`; change the secret and run *Encrypt secrets*.
+- **Protected pages answer with an error:** the sign-in is not running. `kubectl -n sign-in get pods` and the log of `oauth2-proxy` name the cause, usually a missing or wrong secret.
