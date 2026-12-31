@@ -237,3 +237,10 @@ def test_the_wait_ends_after_a_minute(tmp_path: Path) -> None:
     result = waited(tmp_path, refusals=1000)
     assert result.returncode == 1
     assert "not reachable after 60 seconds" in result.stdout
+
+
+def test_a_correction_reaches_a_pod_that_never_became_ready() -> None:
+    """With OrderedReady a failed start keeps its old version until someone deletes the pod."""
+    postgres = next(d for d in documents("postgres.yaml") if d["kind"] == "StatefulSet")
+    assert postgres["spec"]["podManagementPolicy"] == "Parallel"
+    assert postgres["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/force"] == "enabled"

@@ -22,9 +22,15 @@ metadata:
   namespace: database
   annotations:
     checkov.io/skip1: CKV_K8S_40=Postgres runs as the user its image creates (70); the data folder belongs to it
+    # podManagementPolicy cannot be changed in place: Flux replaces the stateful
+    # set, its volume claim and the data on it stay.
+    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   serviceName: postgres
   replicas: 1
+  # With the default (OrderedReady) a pod that never became ready keeps its old
+  # version until someone deletes it; with Parallel a correction replaces it.
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       app: postgres
