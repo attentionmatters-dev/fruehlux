@@ -63,6 +63,12 @@ The cluster changes only through Git. No step below edits it by hand.
 - **Check:** was the database, its secrets or the storage box changed before the last good copy? **Owner:** `tailscale ssh root@fruehlux-k3s kubectl -n database get jobs` shows the failed runs, and `kubectl -n database logs job/<name> --all-containers` names the step: `dump` (Postgres not reachable) or `send` (storage box not reachable, full, or access refused).
 - **Remedy:** revert the change. After a new password of the sub-account: update the secret and run *Encrypt secrets*. Storage box full: the owner frees space or enlarges it. More in the [database runbook](database.md).
 
+### Database restore not rehearsed
+
+- **Meaning:** the nightly rehearsal ([ADR-0043](../architecture/adr/0043-postgres-with-hourly-copies.md)) has not loaded the latest copy into a test instance for two days. The database runs, but it is not shown that its copies can be restored.
+- **Check:** is *Database copy too old* firing as well? Then there is no fresh copy; start there. **Owner:** `kubectl -n database logs -l app=rehearsal --all-containers --tail=20` names the step: `fetch` (storage box) or `restore` (the copy does not load).
+- **Remedy:** revert the change to the database or its scripts that came before the last good run. More in the [database runbook](database.md).
+
 ### Monitoring deploy failed
 
 - **Meaning:** the daily deployment on the NAS did not start cleanly and went back to the previous version. Monitoring runs, but with the old version.
