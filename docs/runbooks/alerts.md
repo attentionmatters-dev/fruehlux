@@ -57,6 +57,12 @@ The cluster changes only through Git. No step below edits it by hand.
 - **Check:** by kind. `GitRepository`: GitHub is not reachable or the repository was renamed. `HelmRepository` or `HelmRelease`: the chart source is down, or a chart update failed. `Kustomization`: a file is invalid, a secret cannot be decrypted, or a container does not become ready. The apply job of *Terraform* on `main` names each Kustomization that is not ready. **Owner:** `tailscale ssh root@fruehlux-k3s kubectl get gitrepositories,helmrepositories,kustomizations,helmreleases -A` shows the message of every object.
 - **Remedy:** revert the pull request that caused it. A decryption error: rerun *Terraform* on `main`, see the [GitOps runbook](gitops.md#typical-failures). Source not reachable: wait, Flux tries again by itself. Only the state missing: check the last change to `platform/monitoring/kube-state-metrics.yaml`.
 
+### Database copy too old
+
+- **Meaning:** the hourly copy of the platform database ([ADR-0043](../architecture/adr/0043-postgres-with-hourly-copies.md)) has not succeeded for two hours. The database itself may be fine, but a loss of the server now loses more than the hour the platform allows.
+- **Check:** was the database, its secrets or the storage box changed before the last good copy? **Owner:** `tailscale ssh root@fruehlux-k3s kubectl -n database get jobs` shows the failed runs, and `kubectl -n database logs job/<name> --all-containers` names the step: `dump` (Postgres not reachable) or `send` (storage box not reachable, full, or access refused).
+- **Remedy:** revert the change. After a new password of the sub-account: update the secret and run *Encrypt secrets*. Storage box full: the owner frees space or enlarges it. More in the [database runbook](database.md).
+
 ### Monitoring deploy failed
 
 - **Meaning:** the daily deployment on the NAS did not start cleanly and went back to the previous version. Monitoring runs, but with the old version.

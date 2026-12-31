@@ -293,3 +293,15 @@ def test_wuffchat_alerts_when_it_cannot_answer() -> None:
     assert "model call failed" in logs["data"][0]["model"]["expr"]
     # No failure means no log line, so missing data is the good case.
     assert logs["noDataState"] == "OK"
+
+
+def test_a_late_database_copy_alerts_also_when_no_copy_ever_succeeded() -> None:
+    rule = next(r for r in all_rules() if r["uid"] == "database-copy-late")
+    expr = rule["data"][0]["model"]["expr"]
+    assert "kube_cronjob_status_last_successful_time" in expr
+    assert "or max(kube_cronjob_created" in expr
+    # ADR-0043: an alert when the latest copy is older than two hours.
+    assert rule["data"][1]["model"]["conditions"][0]["evaluator"]["params"] == [7200]
+    job = yaml.safe_load((ROOT.parent / "platform/database/copy.yaml").read_text(encoding="utf-8"))
+    assert f'namespace="{job["metadata"]["namespace"]}"' in expr
+    assert f'cronjob="{job["metadata"]["name"]}"' in expr
