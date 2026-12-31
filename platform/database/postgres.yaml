@@ -20,6 +20,8 @@ kind: StatefulSet
 metadata:
   name: postgres
   namespace: database
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=Postgres runs as the user its image creates (70); the data folder belongs to it
 spec:
   serviceName: postgres
   replicas: 1
@@ -49,15 +51,9 @@ spec:
               value: /var/lib/postgresql/data/pgdata
             - name: HOME
               value: /tmp
-            - name: COPY_PASSWORD
-              valueFrom:
-                secretKeyRef: {name: database-keys, key: COPY_PASSWORD}
-          envFrom:
-            - secretRef:
-                name: storage-box
           resources:
             requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            limits: {cpu: 500m, memory: 128Mi}
           securityContext: &locked
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -68,6 +64,7 @@ spec:
             - {name: restore, mountPath: /restore}
             - {name: scripts, mountPath: /scripts, readOnly: true}
             - {name: box, mountPath: /box, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
             - {name: tmp, mountPath: /tmp}
       containers:
         - name: postgres
@@ -79,12 +76,11 @@ spec:
           env:
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef: {name: database-keys, key: POSTGRES_PASSWORD}
+            - name: POSTGRES_PASSWORD_FILE
+              value: /keys/POSTGRES_PASSWORD
           resources:
             requests: {cpu: 50m, memory: 128Mi}
-            limits: {memory: 384Mi}
+            limits: {cpu: "1", memory: 384Mi}
           # Over the network on purpose: while a copy is restored, Postgres
           # listens on its socket only and is not ready.
           startupProbe:
@@ -104,6 +100,7 @@ spec:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: restore, mountPath: /restore, readOnly: true}
             - {name: scripts, mountPath: /docker-entrypoint-initdb.d/restore.sh, subPath: restore.sh, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
             - {name: run, mountPath: /var/run/postgresql}
             - {name: tmp, mountPath: /tmp}
       volumes:
@@ -117,8 +114,9 @@ spec:
         - name: box
           secret:
             secretName: storage-box
-            items:
-              - {key: KNOWN_HOSTS, path: KNOWN_HOSTS}
+        - name: keys
+          secret:
+            secretName: database-keys
         - name: run
           emptyDir:
             medium: Memory

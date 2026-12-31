@@ -25,22 +25,18 @@ spec:
           automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
-            runAsUser: 70
-            runAsGroup: 70
-            fsGroup: 70
+            runAsUser: 10070
+            runAsGroup: 10070
+            fsGroup: 10070
             seccompProfile:
               type: RuntimeDefault
           initContainers:
             - name: dump
               image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
               command: ["/bin/sh", "/scripts/dump.sh"]
-              env:
-                - name: PGPASSWORD
-                  valueFrom:
-                    secretKeyRef: {name: database-keys, key: POSTGRES_PASSWORD}
               resources:
                 requests: {cpu: 10m, memory: 32Mi}
-                limits: {memory: 128Mi}
+                limits: {cpu: 500m, memory: 128Mi}
               securityContext: &locked
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
@@ -49,6 +45,7 @@ spec:
               volumeMounts:
                 - {name: work, mountPath: /work}
                 - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: keys, mountPath: /keys, readOnly: true}
           containers:
             - name: send
               image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
@@ -56,20 +53,15 @@ spec:
               env:
                 - name: HOME
                   value: /tmp
-                - name: COPY_PASSWORD
-                  valueFrom:
-                    secretKeyRef: {name: database-keys, key: COPY_PASSWORD}
-              envFrom:
-                - secretRef:
-                    name: storage-box
               resources:
                 requests: {cpu: 10m, memory: 32Mi}
-                limits: {memory: 128Mi}
+                limits: {cpu: 500m, memory: 128Mi}
               securityContext: *locked
               volumeMounts:
                 - {name: work, mountPath: /work, readOnly: true}
                 - {name: scripts, mountPath: /scripts, readOnly: true}
                 - {name: box, mountPath: /box, readOnly: true}
+                - {name: keys, mountPath: /keys, readOnly: true}
                 - {name: tmp, mountPath: /tmp}
           volumes:
             - name: work
@@ -82,8 +74,9 @@ spec:
             - name: box
               secret:
                 secretName: storage-box
-                items:
-                  - {key: KNOWN_HOSTS, path: KNOWN_HOSTS}
+            - name: keys
+              secret:
+                secretName: database-keys
             - name: tmp
               emptyDir:
                 sizeLimit: 64Mi

@@ -38,7 +38,8 @@ quoted() { # value -> a double-quoted YAML scalar
 }
 
 ssh-keyscan -p 23 -t ed25519 "$STORAGE_BOX_HOST" 2>/dev/null > "$plain/known_hosts"
-if ! ssh-keygen -l -E sha256 -f "$plain/known_hosts" | grep -qF "$fingerprint"; then
+presented="$(ssh-keygen -l -E sha256 -f "$plain/known_hosts")"
+if [[ "$presented" != *"$fingerprint"* ]]; then
   echo "::error::The storage box did not present the host key that Hetzner publishes."
   exit 1
 fi
