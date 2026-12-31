@@ -207,7 +207,7 @@ A short entry for each building block of the platform: what it is for, why it wa
 
 ## Postgres with hourly copies
 
-- **Purpose:** the one place on the platform where applications keep data: one Postgres instance with a database and a user per application, and an hourly encrypted copy of everything on a storage box outside the cluster ([ADR-0042](architecture/adr/0042-postgres-as-a-platform-service.md), [ADR-0043](architecture/adr/0043-postgres-with-hourly-copies.md)). Built in `platform/database/`, not delivered to the cluster yet.
+- **Purpose:** the one place on the platform where applications keep data: one Postgres instance with a database and a user per application, and an hourly encrypted copy of everything on a storage box outside the cluster ([ADR-0042](architecture/adr/0042-postgres-as-a-platform-service.md), [ADR-0043](architecture/adr/0043-postgres-with-hourly-copies.md)). Lives in `platform/database/`.
 - **Why:** a rebuilt server loses its disk, so data needs a home that comes back by itself; a full copy every hour costs nothing and needs no operator, while a continuous backup to object storage costs every month for a gain one user does not need.
 - **Strengths and weaknesses:** two official images, five short scripts, a copy that any Postgres can read once decrypted; up to an hour of data is lost with the server, and a full copy every hour only suits small databases.
 - **What goes wrong:** the copy job fails or the storage box is full (the latest copy grows old), or an empty database cannot read the storage box and does not start, on purpose, so that it never replaces a database that has a copy ([runbook](runbooks/database.md)).

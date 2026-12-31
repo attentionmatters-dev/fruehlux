@@ -2,7 +2,7 @@
 
 Postgres for the applications, with an hourly copy outside the cluster ([ADR-0042](../architecture/adr/0042-postgres-as-a-platform-service.md), [ADR-0043](../architecture/adr/0043-postgres-with-hourly-copies.md)). The manifests are in `platform/database/`. The cluster changes only through Git; no step below edits it by hand.
 
-**State:** built, not delivered. The cluster reads the folder once `clusters/fruehlux/database.yaml` exists; that file is added after the one-time setup.
+**State:** delivered since 2026-12-31 (`clusters/fruehlux/database.yaml`); no application stores data yet. The restore in the cluster is rehearsed before the first one does.
 
 ## One-time setup
 
