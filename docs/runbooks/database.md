@@ -26,5 +26,6 @@ Part of every rehearsal of the rebuild ([cluster runbook](cluster.md)): after *R
 
 - **The latest copy is too old:** the job failed. Its log names the step: `dump` (Postgres not reachable) or `send` (storage box not reachable, full, or password changed). After a changed password of the sub-account: update the secret and run *Encrypt secrets*.
 - **Postgres does not start after a rebuild:** the init container `fetch` could not read the storage box. Fix the access; do not remove the init container, or an empty database replaces the data.
+- **`knownhosts: key mismatch` in the log of `fetch` or `send`:** rclone asked the box for another kind of host key than the recorded Ed25519 one. `scripts/remote.sh` names the kind; it must match the kind `tools/encrypt_database_secrets.sh` reads.
 - **The storage box presents another host key:** *Encrypt secrets* stops. Compare with Hetzner's documentation before changing the fingerprint in `tools/encrypt_database_secrets.sh`.
 - **A copy must be read by hand:** `rclone` with a `crypt` remote over the folder `copies`, file name encryption off, and the password `COPY_PASSWORD`; the result is a gzip file of plain SQL.
