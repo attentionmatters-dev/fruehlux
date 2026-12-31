@@ -1,0 +1,167 @@
+"""Checks for the platform database (ADR-0042, ADR-0043).
+
+Postgres holds personal data of the applications' users. These tests guard
+that its images stay pinned, its containers limited and locked, that only the
+copy job reaches it, and that the script for its secrets keeps the password of
+the copies across runs.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parent.parent
+ROOT = REPO / "platform" / "database"
+SCRIPT = REPO / "tools" / "encrypt_database_secrets.sh"
+
+
+def documents(name: str) -> list[dict[str, Any]]:
+    text = (ROOT / name).read_text(encoding="utf-8")
+    return [d for d in yaml.safe_load_all(text) if d]
+
+
+def kind(name: str, wanted: str) -> dict[str, Any]:
+    return next(d for d in documents(name) if d["kind"] == wanted)
+
+
+def pods() -> list[dict[str, Any]]:
+    postgres: dict[str, Any] = kind("postgres.yaml", "StatefulSet")["spec"]["template"]["spec"]
+    job = kind("copy.yaml", "CronJob")["spec"]["jobTemplate"]["spec"]
+    copy: dict[str, Any] = job["template"]["spec"]
+    return [postgres, copy]
+
+
+def containers() -> list[dict[str, Any]]:
+    return [c for pod in pods() for c in pod.get("initContainers", []) + pod["containers"]]
+
+
+def test_every_file_is_listed() -> None:
+    kustomization = documents("kustomization.yaml")[0]
+    listed = set(kustomization["resources"])
+    present = {p.name for p in ROOT.glob("*.yaml")} - {"kustomization.yaml"}
+    assert listed == present
+    scripts = {f"scripts/{p.name}" for p in (ROOT / "scripts").iterdir()}
+    assert set(kustomization["configMapGenerator"][0]["files"]) == scripts
+
+
+def test_images_are_pinned_by_digest() -> None:
+    for container in containers():
+        assert "@sha256:" in container["image"], container["name"]
+
+
+def test_containers_are_limited_and_locked() -> None:
+    for container in containers():
+        assert "memory" in container["resources"]["limits"], container["name"]
+        security = container["securityContext"]
+        assert security["allowPrivilegeEscalation"] is False
+        assert security["readOnlyRootFilesystem"] is True
+        assert security["capabilities"]["drop"] == ["ALL"]
+    for pod in pods():
+        assert pod["securityContext"]["runAsNonRoot"] is True
+        assert pod["automountServiceAccountToken"] is False
+
+
+def test_postgres_is_not_reachable_from_outside_the_cluster() -> None:
+    service = kind("postgres.yaml", "Service")["spec"]
+    assert service.get("type", "ClusterIP") == "ClusterIP"
+    assert not (ROOT / "ingress.yaml").exists()
+
+
+def test_only_the_copy_job_reaches_postgres() -> None:
+    policies = documents("network-policy.yaml")
+    policy = next(d for d in policies if d["metadata"]["name"] == "postgres")
+    sources = [peer for rule in policy["spec"]["ingress"] for peer in rule["from"]]
+    assert sources == [{"podSelector": {"matchLabels": {"app": "copy"}}}]
+    assert set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
+
+
+def test_the_copy_runs_every_hour_and_never_twice_at_once() -> None:
+    spec = kind("copy.yaml", "CronJob")["spec"]
+    minute, *rest = spec["schedule"].split()
+    assert minute.isdigit() and rest == ["*", "*", "*", "*"]
+    assert spec["concurrencyPolicy"] == "Forbid"
+
+
+def test_an_unreadable_storage_box_stops_the_start_of_an_empty_database() -> None:
+    fetch = (ROOT / "scripts" / "fetch.sh").read_text(encoding="utf-8")
+    assert fetch.index("set -eu") < fetch.index("rclone lsf")
+    assert "|| true" not in fetch
+
+
+def test_the_database_is_not_delivered_before_its_secrets_exist() -> None:
+    delivered = (REPO / "clusters" / "fruehlux" / "database.yaml").exists()
+    secrets = all((ROOT / name).exists() for name in ("keys.sops.yaml", "storage-box.sops.yaml"))
+    assert not delivered or secrets
+
+
+STUBS = {
+    "sops": 'cat "${@: -1}" | sed "s/^/enc /"',
+    "ssh-keyscan": 'echo "[$5]:23 ssh-ed25519 AAAAkey"',
+    "ssh-keygen": 'echo "256 ${FINGERPRINT} host (ED25519)"',
+}
+PUBLISHED = "SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM"
+
+
+def run_script(tmp_path: Path, fingerprint: str = PUBLISHED) -> subprocess.CompletedProcess[str]:
+    work = tmp_path / "repo"
+    if not work.exists():
+        (work / "tools").mkdir(parents=True)
+        shutil.copy(SCRIPT, work / "tools")
+        shutil.copy(REPO / ".sops.yaml", work)
+        shutil.copytree(ROOT, work / "platform" / "database")
+        for name in ("keys.sops.yaml", "storage-box.sops.yaml"):
+            (work / "platform" / "database" / name).unlink(missing_ok=True)
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        for name, body in STUBS.items():
+            stub = bin_dir / name
+            stub.write_text(f"#!/usr/bin/env bash\n{body}\n", encoding="utf-8")
+            stub.chmod(0o755)
+    env = {
+        "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}",
+        "FINGERPRINT": fingerprint,
+        "STORAGE_BOX_HOST": "box.example",
+        "STORAGE_BOX_USER": "user-sub1",
+        "STORAGE_BOX_PASSWORD": 'pass "word": #1',
+    }
+    script = work / "tools" / "encrypt_database_secrets.sh"
+    return subprocess.run([str(script)], env=env, capture_output=True, text=True, check=False)
+
+
+def test_the_script_writes_and_lists_both_files(tmp_path: Path) -> None:
+    result = run_script(tmp_path)
+    assert result.returncode == 0, result.stderr
+    database = tmp_path / "repo" / "platform" / "database"
+    box = yaml.safe_load((database / "storage-box.sops.yaml").read_text().replace("enc ", ""))
+    assert box["stringData"]["BOX_PASSWORD"] == 'pass "word": #1'
+    assert box["stringData"]["KNOWN_HOSTS"] == "[box.example]:23 ssh-ed25519 AAAAkey"
+    listed = yaml.safe_load((database / "kustomization.yaml").read_text())["resources"]
+    assert {"keys.sops.yaml", "storage-box.sops.yaml"} <= set(listed)
+
+
+def test_the_password_of_the_copies_survives_a_second_run(tmp_path: Path) -> None:
+    run_script(tmp_path)
+    keys = tmp_path / "repo" / "platform" / "database" / "keys.sops.yaml"
+    first = keys.read_text()
+    assert run_script(tmp_path).returncode == 0
+    assert keys.read_text() == first
+    kustomization = keys.with_name("kustomization.yaml").read_text()
+    assert kustomization.count("keys.sops.yaml") == 1
+
+
+def test_a_foreign_host_key_stops_the_script(tmp_path: Path) -> None:
+    result = run_script(tmp_path, fingerprint="SHA256:other")
+    assert result.returncode == 1
+    assert not (tmp_path / "repo" / "platform" / "database" / "storage-box.sops.yaml").exists()
+
+
+@pytest.mark.parametrize("name", ["fetch.sh", "restore.sh", "dump.sh", "send.sh", "remote.sh"])
+def test_scripts_are_valid_shell(name: str) -> None:
+    subprocess.run(["sh", "-n", str(ROOT / "scripts" / name)], check=True)

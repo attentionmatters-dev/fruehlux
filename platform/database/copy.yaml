@@ -1,0 +1,82 @@
+# The hourly copy (ADR-0043): all roles and databases as one file, encrypted,
+# to the storage box. The alert on the age of the latest copy reads the time of
+# the last successful run of this job.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: copy
+  namespace: database
+spec:
+  schedule: "7 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app: copy
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10070
+            runAsGroup: 10070
+            fsGroup: 10070
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: dump
+              image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+              command: ["/bin/sh", "/scripts/dump.sh"]
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {cpu: 500m, memory: 128Mi}
+              securityContext: &locked
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - {name: work, mountPath: /work}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: keys, mountPath: /keys, readOnly: true}
+          containers:
+            - name: send
+              image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+              command: ["/bin/sh", "/scripts/send.sh"]
+              env:
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {cpu: 500m, memory: 128Mi}
+              securityContext: *locked
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: box, mountPath: /box, readOnly: true}
+                - {name: keys, mountPath: /keys, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: scripts
+              configMap:
+                name: database-scripts
+                defaultMode: 0555
+            - name: box
+              secret:
+                secretName: storage-box
+            - name: keys
+              secret:
+                secretName: database-keys
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

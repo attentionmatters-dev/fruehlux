@@ -52,6 +52,7 @@ Claude (Anthropic's AI assistant) implements; the author works as architect: set
 | `infra/hetzner/` | Terraform for the cluster: server with k3s, firewall, Tailscale key |
 | `clusters/fruehlux/` | What Flux syncs: Flux itself, the platform layer, monitoring agents and the list of applications |
 | `apps/` | One folder per application, with encrypted secrets |
+| `platform/database/` | Postgres for the applications with an hourly encrypted copy outside the cluster (ADR-0042, ADR-0043); built, not delivered yet |
 | `platform/monitoring/` | Cluster agents that send metrics and logs to the NAS: Alloy, kube-state-metrics (ADR-0034) |
 | `monitoring/` | Monitoring stack for the Synology: Prometheus, Pushgateway, blackbox exporter, Loki, Grafana (ADR-0034); Umami for web analytics (ADR-0038) |
 | `docs/architecture/adr/` | Architecture decision records |

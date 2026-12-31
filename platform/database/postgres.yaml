@@ -1,0 +1,134 @@
+# Postgres as a platform service (ADR-0042, ADR-0043): one instance on the
+# server's disk, no operator. Applications reach it at postgres.database:5432
+# with a database and a user of their own. An empty data folder restores the
+# latest copy from the storage box before Postgres accepts connections.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: database
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: database
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=Postgres runs as the user its image creates (70); the data folder belongs to it
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: fetch
+          image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+          command: ["/bin/sh", "/scripts/fetch.sh"]
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: HOME
+              value: /tmp
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data, readOnly: true}
+            - {name: restore, mountPath: /restore}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: box, mountPath: /box, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      containers:
+        - name: postgres
+          image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+          args: ["-c", "shared_buffers=64MB", "-c", "max_connections=30"]
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_PASSWORD_FILE
+              value: /keys/POSTGRES_PASSWORD
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 384Mi}
+          # Over the network on purpose: while a copy is restored, Postgres
+          # listens on its socket only and is not ready.
+          startupProbe:
+            exec:
+              command: ["pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+            periodSeconds: 30
+          securityContext: *locked
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: restore, mountPath: /restore, readOnly: true}
+            - {name: scripts, mountPath: /docker-entrypoint-initdb.d/restore.sh, subPath: restore.sh, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: restore
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: scripts
+          configMap:
+            name: database-scripts
+            defaultMode: 0555
+        - name: box
+          secret:
+            secretName: storage-box
+        - name: keys
+          secret:
+            secretName: database-keys
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
