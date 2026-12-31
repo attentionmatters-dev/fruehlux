@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: database-keys
+    namespace: database
+type: Opaque
+stringData:
+    POSTGRES_PASSWORD: ENC[AES256_GCM,data:m01LaOpDchBC+8wQzxLJ8J8mIhxmC/K+ZYMw6ay1+ubv+vGTpm8+JC7OZdI0Xty4PTVRaMkmcoawikgv/ue8pg==,iv:6uG0Gs7coM+Osiqy+LhTCFnR2G4F+TpOA/2DUA+N47I=,tag:JwGROp05PxfdH2yII5ggvA==,type:str]
+    COPY_PASSWORD: ENC[AES256_GCM,data:buXdRrTMwfUBBzk4nSekZLBk4knlNn+mvdmPujNnukySbgsB5wVtGiqbFVZXeRFvuVxw9RDH0C7eC/Op5jOE4Q==,iv:5Q6QbmmIDoMgpWsDzp3wM15KQcZuZ7jnhFwJ1p9okbM=,tag:eXR0waCZeAxCo3NriTeK4Q==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBySW9ZRk1VNjVCUDcrU2tC
+            NFg0SEJyTUZqUFEyMDBCSUk2QkhLVG9acWpJCm1WZFFCZ2pNeWFBVDJoMUVUYmVw
+            cVQ3UFlVK3pUS1h6eUNFa2dwYWIwY1EKLS0tIGVMN3dQOXdqQWZscUxvVmY4RHA1
+            SGpJUmt3d2o5MXh2M2pvekhGRW9ZWVEKuwmoKmIf8guTHGQygudRYI4boo47cEKE
+            oJpZunmzUHiB//70Y7VKZJuEDQq4Q/DvyqVd5jsW1srMFtyTK2slvA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age16fwcpvrrkxfh5f3fsszd6xpqpgpp5yqgryl6m0y4tgvu4v6ztczqcgrtjt
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-31T13:16:20Z"
+    mac: ENC[AES256_GCM,data:N3kMfv1+093BdGVSkssq5rDREOqERSGrO/kRGcOCZeeieErvo6uEFajl6OKJ2DnOY2iWxM2uSuXNuiODQPC1kn47eIrAZYCBT3ZLSaEA4t19Cw32IHCSfBXJm7EfyOurMXYthxznUnddVTf0NFV/126+bbqIbuevz9jCXWhaXh0=,iv:ZZ8rO3llC5CERPo34cZbwlDp6Xn9at4sGxXOTFHkAr4=,tag:duIS4TeUxX/nHxlxUjei3A==,type:str]
+    version: 3.13.3

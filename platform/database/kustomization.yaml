@@ -11,6 +11,8 @@ resources:
   - copy.yaml
   - roles.yaml
   - network-policy.yaml
+  - keys.sops.yaml
+  - storage-box.sops.yaml
 configMapGenerator:
   - name: database-scripts
     namespace: database
