@@ -1,12 +1,12 @@
 ---
 title: "ADR-0043: Postgres with hourly copies"
 date: 2026-12-31
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0043 – Postgres with hourly copies
 
-**Status:** Proposed (the owner's merge accepts it)  
+**Status:** Accepted (merged by the owner on 2026-12-31)  
 **Date:** 2026-12-31  
 **Author:** attentionmatters-dev
 

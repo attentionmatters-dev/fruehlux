@@ -1,0 +1,28 @@
+# klarflux on app.klarflux.de over HTTPS (ADR-0018), behind the platform's
+# sign-in (ADR-0041): every request passes the middleware, which sets the
+# verified e-mail address. The application decides who is invited.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: klarflux
+  namespace: klarflux
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    traefik.ingress.kubernetes.io/router.middlewares: sign-in-google@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - app.klarflux.de
+      secretName: app-klarflux-de-tls
+  rules:
+    - host: app.klarflux.de
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: klarflux
+                port:
+                  name: http

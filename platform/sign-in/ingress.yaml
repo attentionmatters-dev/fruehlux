@@ -1,0 +1,24 @@
+# Sign-in and callback of every protected application, under the application's
+# own domain: one rule per domain. The certificate is the application's; this
+# route only switches TLS on.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: oauth2
+  namespace: sign-in
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: app.klarflux.de
+      http:
+        paths:
+          - path: /oauth2
+            pathType: Prefix
+            backend:
+              service:
+                name: oauth2-proxy
+                port:
+                  number: 80

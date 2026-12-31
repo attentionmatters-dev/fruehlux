@@ -9,6 +9,7 @@ resources:
   - namespace.yaml
   - postgres.yaml
   - copy.yaml
+  - roles.yaml
   - network-policy.yaml
 configMapGenerator:
   - name: database-scripts
@@ -19,3 +20,4 @@ configMapGenerator:
       - scripts/restore.sh
       - scripts/dump.sh
       - scripts/send.sh
+      - scripts/roles.sh

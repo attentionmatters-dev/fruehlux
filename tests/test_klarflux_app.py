@@ -1,0 +1,165 @@
+"""Checks for the sign-in (ADR-0041) and klarflux as an application.
+
+klarflux trusts the e-mail address the sign-in passes on. These tests guard
+that every route to it passes the sign-in, that only the ingress reaches it,
+that nothing is delivered before its secrets exist, and that the scripts for
+the secrets keep the database password across runs.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+REPO = Path(__file__).resolve().parent.parent
+APP = REPO / "apps" / "klarflux"
+SIGN_IN = REPO / "platform" / "sign-in"
+DATABASE = REPO / "platform" / "database"
+HOST = "app.klarflux.de"
+
+
+def documents(path: Path) -> list[dict[str, Any]]:
+    return [d for d in yaml.safe_load_all(path.read_text(encoding="utf-8")) if d]
+
+
+def one(path: Path) -> dict[str, Any]:
+    (document,) = documents(path)
+    return document
+
+
+def test_every_route_to_klarflux_passes_the_sign_in() -> None:
+    ingress = one(APP / "ingress.yaml")
+    middleware = one(SIGN_IN / "middleware.yaml")
+    name = f"{middleware['metadata']['namespace']}-{middleware['metadata']['name']}@kubernetescrd"
+    annotations = ingress["metadata"]["annotations"]
+    assert annotations["traefik.ingress.kubernetes.io/router.middlewares"] == name
+    assert [rule["host"] for rule in ingress["spec"]["rules"]] == [HOST]
+    assert middleware["spec"]["forwardAuth"]["authResponseHeaders"] == ["X-Auth-Request-Email"]
+
+
+def test_the_sign_in_answers_under_the_domain_of_the_application() -> None:
+    ingress = one(SIGN_IN / "ingress.yaml")
+    (rule,) = ingress["spec"]["rules"]
+    assert rule["host"] == HOST
+    assert [p["path"] for p in rule["http"]["paths"]] == ["/oauth2"]
+
+
+def test_only_the_ingress_reaches_klarflux() -> None:
+    policy = one(APP / "network-policy.yaml")
+    (rule,) = policy["spec"]["ingress"]
+    (source,) = rule["from"]
+    assert source["namespaceSelector"]["matchLabels"] == {
+        "kubernetes.io/metadata.name": "kube-system"
+    }
+    assert source["podSelector"]["matchLabels"] == {"app.kubernetes.io/name": "traefik"}
+    assert set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
+
+
+def test_the_container_is_locked_and_limited() -> None:
+    pod = one(APP / "deployment.yaml")["spec"]["template"]["spec"]
+    (container,) = pod["containers"]
+    security = container["securityContext"]
+    assert security["allowPrivilegeEscalation"] is False
+    assert security["readOnlyRootFilesystem"] is True
+    assert security["capabilities"]["drop"] == ["ALL"]
+    assert pod["securityContext"]["runAsNonRoot"] is True
+    assert {"cpu", "memory"} <= set(container["resources"]["limits"])
+
+
+def test_nothing_is_delivered_before_its_secrets_exist() -> None:
+    apps = yaml.safe_load((REPO / "apps" / "kustomization.yaml").read_text(encoding="utf-8"))
+    app_delivered = "klarflux" in apps["resources"]
+    app_secrets = all((APP / n).exists() for n in ("secret.sops.yaml", "database.sops.yaml"))
+    assert not app_delivered or app_secrets
+    sign_in_delivered = (REPO / "clusters" / "fruehlux" / "sign-in.yaml").exists()
+    assert not sign_in_delivered or (SIGN_IN / "secret.sops.yaml").exists()
+    assert not app_delivered or sign_in_delivered
+
+
+def test_the_roles_job_reads_one_password_per_application() -> None:
+    job = one(DATABASE / "roles.yaml")
+    assert job["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/force"] == "enabled"
+    volumes = {v["name"]: v for v in job["spec"]["template"]["spec"]["volumes"]}
+    sources = [s["secret"]["name"] for s in volumes["roles"]["projected"]["sources"]]
+    assert sources == ["role-klarflux"]
+    subprocess.run(["sh", "-n", str(DATABASE / "scripts" / "roles.sh")], check=True)
+
+
+def workspace(tmp_path: Path) -> Path:
+    work = tmp_path / "repo"
+    if work.exists():
+        return work
+    (work / "tools").mkdir(parents=True)
+    for name in ("sops_lib.sh", "encrypt_klarflux_secrets.sh", "encrypt_sign_in_secrets.sh"):
+        shutil.copy(REPO / "tools" / name, work / "tools")
+    shutil.copy(REPO / ".sops.yaml", work)
+    for folder in (APP, SIGN_IN, DATABASE):
+        target = work / folder.relative_to(REPO)
+        shutil.copytree(folder, target)
+        for encrypted in target.glob("*.sops.yaml"):
+            encrypted.unlink()
+    stub = tmp_path / "bin" / "sops"
+    stub.parent.mkdir()
+    stub.write_text('#!/usr/bin/env bash\ncat "${@: -1}" | sed "s/^/enc /"\n', encoding="utf-8")
+    stub.chmod(0o755)
+    return work
+
+
+def run(tmp_path: Path, script: str, **values: str) -> subprocess.CompletedProcess[str]:
+    work = workspace(tmp_path)
+    env = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", **values}
+    command = [str(work / "tools" / script)]
+    return subprocess.run(command, env=env, capture_output=True, text=True, check=False)
+
+
+def plain(path: Path) -> dict[str, Any]:
+    document: dict[str, Any] = yaml.safe_load(path.read_text().replace("enc ", ""))
+    return document
+
+
+def test_the_klarflux_script_gives_app_and_database_the_same_password(tmp_path: Path) -> None:
+    result = run(tmp_path, "encrypt_klarflux_secrets.sh", KLARFLUX_INVITED="a@example.org")
+    assert result.returncode == 0, result.stderr
+    work = tmp_path / "repo"
+    url = plain(work / "apps/klarflux/database.sops.yaml")["stringData"]["KLARFLUX_DATABASE_URL"]
+    role = plain(work / "platform/database/role-klarflux.sops.yaml")["stringData"]["klarflux"]
+    assert url == f"postgresql+psycopg://klarflux:{role}@postgres.database:5432/klarflux"
+    secret = plain(work / "apps/klarflux/secret.sops.yaml")["stringData"]
+    assert secret == {"KLARFLUX_INVITED": "a@example.org"}
+    listed = yaml.safe_load((work / "apps/klarflux/kustomization.yaml").read_text())["resources"]
+    assert {"secret.sops.yaml", "database.sops.yaml"} <= set(listed)
+    assert 'secrets-updated: "never"' not in (work / "apps/klarflux/deployment.yaml").read_text()
+
+
+def test_the_database_password_survives_a_second_run(tmp_path: Path) -> None:
+    run(tmp_path, "encrypt_klarflux_secrets.sh", KLARFLUX_INVITED="a@example.org")
+    role = tmp_path / "repo" / "platform/database/role-klarflux.sops.yaml"
+    first = role.read_text()
+    again = run(tmp_path, "encrypt_klarflux_secrets.sh", KLARFLUX_INVITED="b@example.org")
+    assert again.returncode == 0, again.stderr
+    assert role.read_text() == first
+    secret = plain(tmp_path / "repo" / "apps/klarflux/secret.sops.yaml")
+    assert secret["stringData"]["KLARFLUX_INVITED"] == "b@example.org"
+
+
+def test_the_sign_in_script_writes_the_three_values_and_restarts(tmp_path: Path) -> None:
+    result = run(
+        tmp_path,
+        "encrypt_sign_in_secrets.sh",
+        GOOGLE_CLIENT_ID="id.apps.example",
+        GOOGLE_CLIENT_SECRET='se"cret',
+    )
+    assert result.returncode == 0, result.stderr
+    work = tmp_path / "repo" / "platform" / "sign-in"
+    data = plain(work / "secret.sops.yaml")["stringData"]
+    assert data["client-id"] == "id.apps.example"
+    assert data["client-secret"] == 'se"cret'
+    assert len(data["cookie-secret"]) == 32
+    listed = yaml.safe_load((work / "kustomization.yaml").read_text())["resources"]
+    assert "secret.sops.yaml" in listed
+    assert 'secrets-updated: "never"' not in (work / "oauth2-proxy.yaml").read_text()
