@@ -39,3 +39,35 @@ groups:
             type: gt
             params:
             - 7200
+  - uid: database-rehearsal-late
+    title: Database restore not rehearsed
+    condition: B
+    for: 0s
+    # No data means that the database is not delivered; a failed delivery has
+    # its own alert.
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The latest copy of the platform database has not been restored in a rehearsal for two days.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        # A job that never succeeded counts from its creation.
+        expr: time() - (max(kube_cronjob_status_last_successful_time{cluster="fruehlux",namespace="database",cronjob="rehearsal"}) or max(kube_cronjob_created{cluster="fruehlux",namespace="database",cronjob="rehearsal"}))
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 172800

@@ -1,0 +1,93 @@
+# The restore rehearsal (ADR-0043): every night the latest copy is fetched from
+# the storage box and loaded into a Postgres that exists only for this run. The
+# running database is not touched. An alert reads the time of the last
+# successful run: a copy that cannot be restored is noticed without an outage.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rehearsal
+  namespace: database
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=the rehearsal runs Postgres as the user its image creates (70)
+spec:
+  schedule: "37 2 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: rehearsal
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: fetch
+              image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+              command: ["/bin/sh", "/scripts/fetch.sh"]
+              env:
+                # No data folder here, so fetch.sh always fetches the latest copy.
+                - name: PGDATA
+                  value: /work/pgdata
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {cpu: 500m, memory: 128Mi}
+              securityContext: &locked
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: restore, mountPath: /restore}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: box, mountPath: /box, readOnly: true}
+                - {name: keys, mountPath: /keys, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          containers:
+            - name: restore
+              image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+              command: ["/bin/sh", "/scripts/rehearse.sh"]
+              resources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              securityContext: *locked
+              volumeMounts:
+                - {name: work, mountPath: /work}
+                - {name: restore, mountPath: /restore, readOnly: true}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: restore
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: scripts
+              configMap:
+                name: database-scripts
+                defaultMode: 0555
+            - name: box
+              secret:
+                secretName: storage-box
+            - name: keys
+              secret:
+                secretName: database-keys
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

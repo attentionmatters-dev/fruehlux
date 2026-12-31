@@ -84,3 +84,24 @@ spec:
               app: postgres
       ports:
         - {port: 5432, protocol: TCP}
+---
+# The restore rehearsal reaches DNS and the storage box, not Postgres.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rehearsal
+  namespace: database
+spec:
+  podSelector:
+    matchLabels:
+      app: rehearsal
+  policyTypes: [Ingress, Egress]
+  egress:
+    - ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - ipBlock: {cidr: 0.0.0.0/0}
+        - ipBlock: {cidr: "::/0"}
+      ports:
+        - {port: 23, protocol: TCP}

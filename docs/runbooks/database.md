@@ -20,6 +20,8 @@ Postgres for the applications, with an hourly copy outside the cluster ([ADR-004
 
 ## Rehearsing the restore
 
+Every night the job `rehearsal` fetches the latest copy from the storage box, loads it into a Postgres that exists only for this run and prints what arrived (`restore rehearsed: N databases, M roles`). The running database is not touched. The alert *Database restore not rehearsed* fires when no run has succeeded for two days. This shows that a copy can be fetched, decrypted and loaded; it does not show that Postgres starts from it after a loss of the server.
+
 Part of every rehearsal of the rebuild ([cluster runbook](cluster.md)): after *Rebuild server* the data of the applications must be back without a manual step. Check in the application that an entry made before the rebuild, and before the last full hour, is there. Record the result in the pull request or issue of the rehearsal.
 
 ## Typical failures

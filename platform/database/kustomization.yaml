@@ -9,6 +9,7 @@ resources:
   - postgres.yaml
   - copy.yaml
   - roles.yaml
+  - rehearsal.yaml
   - network-policy.yaml
   - keys.sops.yaml
   - storage-box.sops.yaml
@@ -23,3 +24,4 @@ configMapGenerator:
       - scripts/send.sh
       - scripts/roles.sh
       - scripts/wait.sh
+      - scripts/rehearse.sh

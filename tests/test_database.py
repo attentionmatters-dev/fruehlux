@@ -170,7 +170,10 @@ def test_a_foreign_host_key_stops_the_script(tmp_path: Path) -> None:
     assert not (tmp_path / "repo" / "platform" / "database" / "storage-box.sops.yaml").exists()
 
 
-@pytest.mark.parametrize("name", ["fetch.sh", "restore.sh", "dump.sh", "send.sh", "remote.sh"])
+SCRIPTS = ["fetch.sh", "restore.sh", "dump.sh", "send.sh", "remote.sh", "wait.sh", "rehearse.sh"]
+
+
+@pytest.mark.parametrize("name", SCRIPTS)
 def test_scripts_are_valid_shell(name: str) -> None:
     subprocess.run(["sh", "-n", str(ROOT / "scripts" / name)], check=True)
 
@@ -178,8 +181,10 @@ def test_scripts_are_valid_shell(name: str) -> None:
 def test_a_late_database_copy_alerts_also_when_no_copy_ever_succeeded() -> None:
     path = REPO / "monitoring/grafana/provisioning/alerting/database.yaml"
     rules = yaml.safe_load(path.read_text(encoding="utf-8"))
-    (rule,) = rules["groups"][0]["rules"]
+    rule, rehearsal = rules["groups"][0]["rules"]
     assert rule["uid"] == "database-copy-late"
+    assert 'cronjob="rehearsal"' in rehearsal["data"][0]["model"]["expr"]
+    assert rehearsal["data"][1]["model"]["conditions"][0]["evaluator"]["params"] == [172800]
     expr = rule["data"][0]["model"]["expr"]
     assert "kube_cronjob_status_last_successful_time" in expr
     assert "or max(kube_cronjob_created" in expr
@@ -244,3 +249,21 @@ def test_a_correction_reaches_a_pod_that_never_became_ready() -> None:
     postgres = next(d for d in documents("postgres.yaml") if d["kind"] == "StatefulSet")
     assert postgres["spec"]["podManagementPolicy"] == "Parallel"
     assert postgres["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/force"] == "enabled"
+
+
+def test_the_restore_is_rehearsed_every_night_without_touching_the_database() -> None:
+    """What is not rehearsed does not count as solved: the latest copy is loaded for a test."""
+    job = documents("rehearsal.yaml")[0]
+    assert job["kind"] == "CronJob"
+    assert len(job["spec"]["schedule"].split()) == 5
+    pod = job["spec"]["jobTemplate"]["spec"]["template"]
+    assert pod["metadata"]["labels"] == {"app": "rehearsal"}
+    names = [c["name"] for c in pod["spec"]["initContainers"] + pod["spec"]["containers"]]
+    assert names == ["fetch", "restore"]
+    policies = documents("network-policy.yaml")
+    policy = next(d for d in policies if d["metadata"]["name"] == "rehearsal")
+    ports = {p["port"] for rule in policy["spec"]["egress"] for p in rule["ports"]}
+    assert ports == {53, 23}
+    script = (ROOT / "scripts" / "rehearse.sh").read_text()
+    assert "listen_addresses=''" in script
+    assert "--host postgres" not in script

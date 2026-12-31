@@ -71,6 +71,7 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 | Container keeps restarting | a container restarted more than 3 times in 15 minutes |
 | Delivery to the cluster failing | a Flux object (Git source, Kustomization, chart, release) has not been ready for 10 minutes, or the cluster does not report the state of Flux |
 | Database copy too old | the latest hourly copy of the platform database is older than two hours, or the copy job never succeeded within two hours of its creation |
+| Database restore not rehearsed | the nightly rehearsal has not restored the latest copy for two days, or never since it was created |
 | Monitoring deploy failed | the daily deployment rolled back because a service did not answer |
 | Monitoring deploy not running | the daily deployment has not reported for more than 26 hours, or its data has been missing entirely for an hour |
 | Key expires soon | a key or token expires in less than 14 days, or has expired; repeated every three days |
