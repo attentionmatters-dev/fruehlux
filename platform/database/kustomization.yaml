@@ -1,6 +1,5 @@
 # Postgres as a platform service with an hourly copy (ADR-0042, ADR-0043).
-# Not delivered yet: the cluster reads this folder once
-# clusters/fruehlux/database.yaml exists. The two encrypted files are written
+# Delivered by clusters/fruehlux/database.yaml. The two encrypted files are written
 # and listed here by the workflow "Encrypt secrets"
 # (tools/encrypt_database_secrets.sh).
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -23,3 +22,4 @@ configMapGenerator:
       - scripts/dump.sh
       - scripts/send.sh
       - scripts/roles.sh
+      - scripts/wait.sh

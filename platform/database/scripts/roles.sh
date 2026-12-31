@@ -5,6 +5,7 @@
 set -eu
 PGPASSWORD="$(cat /keys/POSTGRES_PASSWORD)"
 export PGPASSWORD
+. /scripts/wait.sh
 for file in /roles/*; do
   [ -e "$file" ] || continue
   role="$(basename "$file")"
