@@ -196,3 +196,10 @@ def test_rclone_asks_for_the_kind_of_host_key_that_is_recorded() -> None:
     script = (REPO / "tools" / "encrypt_database_secrets.sh").read_text()
     assert "ssh-keyscan -p 23 -t ed25519" in script
     assert "RCLONE_CONFIG_BOX_HOST_KEY_ALGORITHMS=ssh-ed25519" in remote
+
+
+def test_the_copy_is_checked_for_being_complete_not_for_its_size() -> None:
+    """The dump of an empty database is below 1000 bytes; its last line shows it is whole."""
+    dump = (ROOT / "scripts" / "dump.sh").read_text()
+    assert "dump complete" in dump
+    assert "wc -c" not in dump
