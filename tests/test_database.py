@@ -165,3 +165,18 @@ def test_a_foreign_host_key_stops_the_script(tmp_path: Path) -> None:
 @pytest.mark.parametrize("name", ["fetch.sh", "restore.sh", "dump.sh", "send.sh", "remote.sh"])
 def test_scripts_are_valid_shell(name: str) -> None:
     subprocess.run(["sh", "-n", str(ROOT / "scripts" / name)], check=True)
+
+
+def test_a_late_database_copy_alerts_also_when_no_copy_ever_succeeded() -> None:
+    path = REPO / "monitoring/grafana/provisioning/alerting/database.yaml"
+    rules = yaml.safe_load(path.read_text(encoding="utf-8"))
+    (rule,) = rules["groups"][0]["rules"]
+    assert rule["uid"] == "database-copy-late"
+    expr = rule["data"][0]["model"]["expr"]
+    assert "kube_cronjob_status_last_successful_time" in expr
+    assert "or max(kube_cronjob_created" in expr
+    # ADR-0043: an alert when the latest copy is older than two hours.
+    assert rule["data"][1]["model"]["conditions"][0]["evaluator"]["params"] == [7200]
+    job = kind("copy.yaml", "CronJob")
+    assert f'namespace="{job["metadata"]["namespace"]}"' in expr
+    assert f'cronjob="{job["metadata"]["name"]}"' in expr

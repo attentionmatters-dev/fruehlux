@@ -59,7 +59,7 @@ Set up once, as the administrator in DSM:
 
 ## Alerts
 
-Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platform), `applications.yaml` (the applications' figures and probes) and `keys.yaml` (expiring keys) every minute and sends firing and resolved alerts to the owner's phone through Pushover (owner's choice 2026-12-20):
+Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platform), `applications.yaml` (the applications' figures and probes), `keys.yaml` (expiring keys) and `database.yaml` (the platform database) every minute and sends firing and resolved alerts to the owner's phone through Pushover (owner's choice 2026-12-20):
 
 | Rule | Fires when |
 | --- | --- |

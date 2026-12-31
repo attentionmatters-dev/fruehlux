@@ -209,38 +209,6 @@ groups:
             type: gt
             params:
             - 0
-  - uid: database-copy-late
-    title: Database copy too old
-    condition: B
-    for: 0s
-    # No data means that the database is not delivered; a failed delivery has
-    # its own alert.
-    noDataState: OK
-    execErrState: Error
-    annotations:
-      summary: The latest copy of the platform database is older than two hours.
-    data:
-    - refId: A
-      relativeTimeRange:
-        from: 900
-        to: 0
-      datasourceUid: prometheus
-      model:
-        refId: A
-        # A job that never succeeded counts from its creation.
-        expr: time() - (max(kube_cronjob_status_last_successful_time{cluster="fruehlux",namespace="database",cronjob="copy"}) or max(kube_cronjob_created{cluster="fruehlux",namespace="database",cronjob="copy"}))
-        instant: true
-    - refId: B
-      datasourceUid: __expr__
-      model:
-        refId: B
-        type: threshold
-        expression: A
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 7200
   - uid: monitoring-deploy-failed
     title: Monitoring deploy failed
     condition: B
