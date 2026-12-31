@@ -1,12 +1,12 @@
 ---
 title: "ADR-0042: Postgres as a platform service"
 date: 2026-12-30
-status: Proposed
+status: Superseded in part by ADR-0043
 ---
 
 # ADR-0042 – Postgres as a platform service
 
-**Status:** Proposed (the owner's merge accepts it)  
+**Status:** Accepted (merged by the owner on 2026-12-30); backup and operator superseded by [ADR-0043](0043-postgres-with-hourly-copies.md)  
 **Date:** 2026-12-30  
 **Author:** attentionmatters-dev
 
