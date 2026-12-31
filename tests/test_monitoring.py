@@ -161,7 +161,7 @@ def test_every_alert_goes_to_pushover() -> None:
 
 
 def all_rules() -> list[dict[str, Any]]:
-    files = ("rules.yaml", "applications.yaml", "keys.yaml")
+    files = ("rules.yaml", "applications.yaml", "keys.yaml", "database.yaml")
     groups = [
         g
         for f in files
