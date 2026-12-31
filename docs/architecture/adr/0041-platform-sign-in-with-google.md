@@ -1,12 +1,12 @@
 ---
 title: "ADR-0041: A platform sign-in with Google"
 date: 2026-12-30
-status: Proposed
+status: Accepted
 ---
 
 # ADR-0041 – A platform sign-in with Google
 
-**Status:** Proposed (the owner's merge accepts it)  
+**Status:** Accepted (merged by the owner on 2026-12-30)  
 **Date:** 2026-12-30  
 **Author:** attentionmatters-dev
 
