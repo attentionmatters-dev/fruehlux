@@ -1,0 +1,59 @@
+# Creates the user and the database of every application (ADR-0042). Runs once
+# per change: tools/encrypt_klarflux_secrets.sh renews the annotation below,
+# and Flux then replaces the finished job by a new one. An application is added
+# by a source in the volume "roles" and a rule in network-policy.yaml.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: roles
+  namespace: database
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app: roles
+      annotations:
+        fruehlux/secrets-updated: "never"
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10070
+        runAsGroup: 10070
+        fsGroup: 10070
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: roles
+          image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+          command: ["/bin/sh", "/scripts/roles.sh"]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
+            - {name: roles, mountPath: /roles, readOnly: true}
+      volumes:
+        - name: scripts
+          configMap:
+            name: database-scripts
+            defaultMode: 0555
+        - name: keys
+          secret:
+            secretName: database-keys
+        - name: roles
+          projected:
+            sources:
+              - secret:
+                  name: role-klarflux
+                  optional: true

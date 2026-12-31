@@ -1,0 +1,56 @@
+# The platform's sign-in (ADR-0041): oauth2-proxy proves with Google who a
+# visitor is and passes the verified e-mail address on. Any Google account
+# passes; who is invited is decided by each application. Patch releases of the
+# pinned minor version arrive automatically; a new minor is a pull request.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: oauth2-proxy
+  namespace: sign-in
+spec:
+  interval: 12h
+  url: https://oauth2-proxy.github.io/manifests
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: oauth2-proxy
+  namespace: sign-in
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: oauth2-proxy
+      version: "10.7.x"
+      sourceRef:
+        kind: HelmRepository
+        name: oauth2-proxy
+  values:
+    replicaCount: 1
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 96Mi}
+    config:
+      # Client ID, client secret and cookie secret, written by the workflow
+      # "Encrypt secrets" (tools/encrypt_sign_in_secrets.sh).
+      existingSecret: oauth2-proxy
+      # Traefik asks before every request to a protected route: a signed-in
+      # visitor gets 202 and the address in X-Auth-Request-Email, anyone else
+      # is sent to Google. The address of the callback follows the host of the
+      # request, so each protected application signs in under its own domain.
+      configFile: |-
+        provider = "google"
+        email_domains = [ "*" ]
+        upstreams = [ "static://202" ]
+        reverse_proxy = true
+        set_xauthrequest = true
+        skip_provider_button = true
+        cookie_secure = true
+        cookie_httponly = true
+        cookie_samesite = "lax"
+    metrics:
+      enabled: false
+    podAnnotations:
+      # Set by tools/encrypt_sign_in_secrets.sh with every new secret: the pod
+      # restarts and reads the new values.
+      fruehlux/secrets-updated: "never"

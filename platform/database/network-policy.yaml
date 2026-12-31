@@ -1,7 +1,7 @@
-# Postgres is reached only by the copy job and by the applications named here;
-# an application is added with its own pull request. Postgres and the copy job
-# reach DNS and the storage box (SFTP on port 23, whose address can change);
-# the copy job also reaches Postgres.
+# Postgres is reached only by the copy job, the roles job and the applications
+# named here; an application is added with its own pull request. Postgres and
+# the copy job reach DNS and the storage box (SFTP on port 23, whose address
+# can change); the two jobs also reach Postgres.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -17,6 +17,15 @@ spec:
         - podSelector:
             matchLabels:
               app: copy
+        - podSelector:
+            matchLabels:
+              app: roles
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: klarflux
+          podSelector:
+            matchLabels:
+              app: klarflux
       ports:
         - {port: 5432, protocol: TCP}
   egress:
@@ -48,6 +57,27 @@ spec:
         - ipBlock: {cidr: "::/0"}
       ports:
         - {port: 23, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - {port: 5432, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: roles
+  namespace: database
+spec:
+  podSelector:
+    matchLabels:
+      app: roles
+  policyTypes: [Ingress, Egress]
+  egress:
+    - ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
     - to:
         - podSelector:
             matchLabels:

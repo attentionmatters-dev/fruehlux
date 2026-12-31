@@ -1,0 +1,15 @@
+# What an application puts on its route to require the sign-in, as the
+# annotation traefik.ingress.kubernetes.io/router.middlewares:
+# sign-in-google@kubernetescrd. Traefik removes X-Auth-Request-Email from the
+# visitor's request and sets it only from the answer of the sign-in.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: google
+  namespace: sign-in
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.sign-in.svc.cluster.local
+    trustForwardHeader: true
+    authResponseHeaders:
+      - X-Auth-Request-Email

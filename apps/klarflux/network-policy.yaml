@@ -1,0 +1,39 @@
+# klarflux trusts the e-mail address the sign-in passes on, so it may be
+# reached by the ingress only (ADR-0041): Traefik in kube-system and the
+# kubelet's health checks from the node. It may reach DNS, HTTPS (the model
+# API and the sources of postings) and the platform database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: klarflux
+  namespace: klarflux
+spec:
+  podSelector:
+    matchLabels:
+      app: klarflux
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - {port: 8000, protocol: TCP}
+  egress:
+    - ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - ports:
+        - {port: 443, protocol: TCP}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: database
+          podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - {port: 5432, protocol: TCP}

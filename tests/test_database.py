@@ -74,11 +74,18 @@ def test_postgres_is_not_reachable_from_outside_the_cluster() -> None:
     assert not (ROOT / "ingress.yaml").exists()
 
 
-def test_only_the_copy_job_reaches_postgres() -> None:
+def test_only_the_jobs_and_named_applications_reach_postgres() -> None:
     policies = documents("network-policy.yaml")
     policy = next(d for d in policies if d["metadata"]["name"] == "postgres")
     sources = [peer for rule in policy["spec"]["ingress"] for peer in rule["from"]]
-    assert sources == [{"podSelector": {"matchLabels": {"app": "copy"}}}]
+    assert sources == [
+        {"podSelector": {"matchLabels": {"app": "copy"}}},
+        {"podSelector": {"matchLabels": {"app": "roles"}}},
+        {
+            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "klarflux"}},
+            "podSelector": {"matchLabels": {"app": "klarflux"}},
+        },
+    ]
     assert set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
 
 
@@ -114,6 +121,7 @@ def run_script(tmp_path: Path, fingerprint: str = PUBLISHED) -> subprocess.Compl
     if not work.exists():
         (work / "tools").mkdir(parents=True)
         shutil.copy(SCRIPT, work / "tools")
+        shutil.copy(SCRIPT.with_name("sops_lib.sh"), work / "tools")
         shutil.copy(REPO / ".sops.yaml", work)
         shutil.copytree(ROOT, work / "platform" / "database")
         for name in ("keys.sops.yaml", "storage-box.sops.yaml"):

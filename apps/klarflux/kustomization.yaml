@@ -1,0 +1,15 @@
+# klarflux (attentionmatters-dev/klarflux), hosted application. Not delivered
+# yet: it is added to apps/kustomization.yaml once the database and the sign-in
+# run. Encrypted secrets are added by the workflow "Encrypt secrets".
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: klarflux
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - network-policy.yaml
+  - ingress.yaml
+images:
+  - name: ghcr.io/attentionmatters-dev/klarflux
+    newTag: main-20261231121830-04a6692

@@ -1,0 +1,12 @@
+# The platform's sign-in with Google (ADR-0041). Not delivered yet: the cluster
+# reads this folder once clusters/fruehlux/sign-in.yaml exists, together with
+# the first protected application. The encrypted secret is written and listed
+# here by the workflow "Encrypt secrets".
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - oauth2-proxy.yaml
+  - middleware.yaml
+  - ingress.yaml
+  - network-policy.yaml
