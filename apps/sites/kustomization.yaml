@@ -13,4 +13,4 @@ resources:
   - counting.yaml
 images:
   - name: ghcr.io/attentionmatters-dev/sites
-    newTag: main-20270101140454-1c365a5
+    newTag: main-20270101194724-a36d4dd
