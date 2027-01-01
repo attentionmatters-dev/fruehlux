@@ -7,7 +7,7 @@ description: "How the sign-in with Google and the first application behind it ar
 
 The platform's sign-in ([ADR-0041](../architecture/adr/0041-platform-sign-in-with-google.md)) lives in `platform/sign-in/`: oauth2-proxy, the Traefik middleware `google` and one route per protected domain for `/oauth2`. The first application behind it is klarflux in `apps/klarflux/`.
 
-**State:** built, not delivered. The cluster reads `platform/sign-in/` once `clusters/fruehlux/sign-in.yaml` exists, and klarflux once it is listed in `apps/kustomization.yaml`; both are added after the one-time setup and after the database runs ([database runbook](database.md)).
+**State:** delivered on 2027-01-01. The cluster reads `platform/sign-in/` through `clusters/fruehlux/sign-in.yaml`, and klarflux is listed in `apps/kustomization.yaml`. The OAuth client is of the audience *Internal*: only accounts of the owner's Google organisation can sign in, and it has to become *External* before the first invited person.
 
 ## One-time setup
 

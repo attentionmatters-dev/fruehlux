@@ -1,0 +1,23 @@
+# The platform's sign-in with Google (ADR-0041), with SOPS decryption for the
+# secret of the OAuth client. Independent of apps/: a protected application
+# answers with an error until the sign-in runs.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: sign-in
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: platform-config
+  interval: 10m
+  path: ./platform/sign-in
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

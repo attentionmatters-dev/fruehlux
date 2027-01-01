@@ -32,6 +32,7 @@ Out of scope for now: high availability, multiple clusters, service mesh, AI wor
 | Ingress and TLS: fixed addresses, Traefik, cert-manager ([ADR-0018](docs/architecture/adr/0018-ingress-and-tls.md)) | In progress (story 6) |
 | GitHub login in front of unreleased applications ([ADR-0019](docs/architecture/adr/0019-platform-login-with-github.md)) | Removed, unused since WuffChat went public ([ADR-0032](docs/architecture/adr/0032-remove-the-platform-login.md)) |
 | Logs kept for at most 14 days ([ADR-0021](docs/architecture/adr/0021-log-retention-14-days.md)) | Accepted; applies from the next server creation (before 2026-12-23) |
+| klarflux on `app.klarflux.de` behind the sign-in with Google ([ADR-0041](docs/architecture/adr/0041-platform-sign-in-with-google.md)), with its database on the platform ([ADR-0042](docs/architecture/adr/0042-postgres-as-a-platform-service.md)) | Delivered 2027-01-01 |
 | Open demo of klarflux on `demo.klarflux.de`: the hosted application without a sign-in, on invented records (`apps/klarflux-demo`) | Delivered 2027-01-01 |
 | Landing pages from attentionmatters-dev/sites ([ADR-0020](docs/architecture/adr/0020-landing-pages-from-one-repository.md), [ADR-0022](docs/architecture/adr/0022-journal-on-attentionmatters-dev.md), [ADR-0023](docs/architecture/adr/0023-wuffchat-landing-page-and-app-host.md), [ADR-0024](docs/architecture/adr/0024-project-pages-under-attentionmatters-dev.md), #63) | attentionmatters.dev served with the project pages under its own paths; fruehlux.de, klarflux.de, halokline.de and wuffchat.de redirect there (ADR-0024 proposed) |
 | Observability: metrics stack on the Synology ([ADR-0034](docs/architecture/adr/0034-metrics-stack-on-synology.md)) | In progress (story 8): stack as code in `monitoring/`, cluster agents in `platform/monitoring/`; running on the NAS since 2026-12-20, deploys itself daily ([ADR-0036](docs/architecture/adr/0036-monitoring-deploys-itself-on-the-nas.md)) |
@@ -54,7 +55,7 @@ Claude (Anthropic's AI assistant) implements; the author works as architect: set
 | `clusters/fruehlux/` | What Flux syncs: Flux itself, the platform layer, monitoring agents and the list of applications |
 | `apps/` | One folder per application, with encrypted secrets |
 | `platform/database/` | Postgres for the applications with an hourly encrypted copy outside the cluster (ADR-0042, ADR-0043) |
-| `platform/sign-in/` | Sign-in with Google for the applications (ADR-0041); built, not delivered yet |
+| `platform/sign-in/` | Sign-in with Google for the applications (ADR-0041) |
 | `platform/monitoring/` | Cluster agents that send metrics and logs to the NAS: Alloy, kube-state-metrics (ADR-0034) |
 | `monitoring/` | Monitoring stack for the Synology: Prometheus, Pushgateway, blackbox exporter, Loki, Grafana (ADR-0034); Umami for web analytics (ADR-0038) |
 | `docs/architecture/adr/` | Architecture decision records |
