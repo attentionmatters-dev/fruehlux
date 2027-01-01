@@ -23,7 +23,7 @@ spec:
       annotations:
         # Set by tools/encrypt_klarflux_secrets.sh with every new secret: the
         # pod restarts and reads the new value.
-        fruehlux/secrets-updated: "2027-01-01T11:09:55Z"
+        fruehlux/secrets-updated: "2027-01-01T19:52:27Z"
     spec:
       automountServiceAccountToken: false
       securityContext:
