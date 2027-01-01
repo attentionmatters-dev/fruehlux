@@ -3,6 +3,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>klarflux</title>
@@ -31,10 +32,7 @@
       </div>
       <div class="card">
         <p>Für eingeladene Nutzer.</p>
-        <form method="GET" action="{{.ProxyPrefix}}/start">
-          <input type="hidden" name="rd" value="{{.Redirect}}">
-          <button type="submit" class="go second">Mit {{.ProviderName}} anmelden</button>
-        </form>
+        <a class="go second" href="{{.ProxyPrefix}}/start?rd={{.Redirect}}">Mit {{.ProviderName}} anmelden</a>
       </div>
     </main>
   </body>
