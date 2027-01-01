@@ -65,7 +65,7 @@ spec:
     podAnnotations:
       # Set by tools/encrypt_sign_in_secrets.sh with every new secret: the pod
       # restarts and reads the new values.
-      fruehlux/secrets-updated: "2027-01-01T10:12:39Z"
+      fruehlux/secrets-updated: "2027-01-01T11:09:55Z"
       # The first characters of the SHA-256 of pages/sign_in.html: oauth2-proxy
       # reads the page once at its start, so a changed page needs a new pod.
       # A test keeps this value and the file together.
