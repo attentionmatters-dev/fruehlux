@@ -66,9 +66,12 @@ def test_the_sign_in_answers_under_the_domain_of_the_application() -> None:
 def test_the_start_page_offers_the_demo_and_the_sign_in() -> None:
     page = (SIGN_IN / "pages" / "sign_in.html").read_text(encoding="utf-8")
     assert 'href="https://demo.klarflux.de/"' in page
-    assert 'action="{{.ProxyPrefix}}/start"' in page
-    assert 'name="rd" value="{{.Redirect}}"' in page
+    assert 'href="{{.ProxyPrefix}}/start?rd={{.Redirect}}"' in page
     assert "<script" not in page and "http://" not in page
+    # A link, not a form: the browser applies form-action to every redirect of the
+    # sign-in as well, and Google decides over which hosts it goes.
+    assert "default-src 'none'" in page and "form-action 'none'" in page
+    assert "<form" not in page
     release = [d for d in documents(SIGN_IN / "oauth2-proxy.yaml") if d["kind"] == "HelmRelease"][0]
     values = release["spec"]["values"]
     assert 'custom_templates_dir = "/pages"' in values["config"]["configFile"]

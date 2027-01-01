@@ -69,4 +69,4 @@ spec:
       # The first characters of the SHA-256 of pages/sign_in.html: oauth2-proxy
       # reads the page once at its start, so a changed page needs a new pod.
       # A test keeps this value and the file together.
-      fruehlux/start-page: "82ff168ff729"
+      fruehlux/start-page: "3be586d67029"
