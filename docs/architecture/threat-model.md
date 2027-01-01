@@ -2,7 +2,7 @@
 
 - **Purpose:** Threats to fruehlux, their risk and the mitigations in place, following the threat modeling standard of Attention Matters (STRIDE). Base model: none; this is the base model for every application on the platform.
 - **Status:** Draft
-- **Date:** 2026-12-22 (last change)
+- **Date:** 2027-01-01 (last change)
 
 Headings and table columns follow the standard; do not change them.
 
@@ -79,6 +79,7 @@ flowchart LR
 | F11 | Application repositories → images on GHCR | Data flow | Other repository → platform supply chain |
 | F19 | sites and dogbot start *Update images* after publishing, with a token of the GitHub App `am-deploy-trigger` issued per run ([ADR-0025](adr/0025-deliver-new-versions-immediately.md)) | Data flow | Other repository → GitHub Actions |
 | F20 | Platform database → storage box: an encrypted copy of all databases every hour; an empty database fetches the latest copy at its start ([ADR-0043](adr/0043-postgres-with-hourly-copies.md)) | Data flow | Server → internet → storage provider |
+| F21 | Visitor → open demo of klarflux on `demo.klarflux.de`: the hosted application without a sign-in, on invented records in memory | Data flow | Internet → server |
 | F12 | *AWS bootstrap* workflow → IAM, KMS, budget ([ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md)) | Data flow | GitHub environment `bootstrap` → AWS IAM |
 | F13 | Cluster → NAS: metrics by remote write, logs by Loki push (ADR-0034, live since 2026-12-20) | Data flow | Server → tailnet → home network |
 | F14 | CI runs of the applications → NAS under `tag:metrics` (ADR-0034, live since 2026-12-20): fruehlux, dogbot and klarflux push `outcome_` figures to the Pushgateway; the sites workflow reads an allowlist of figures from Prometheus and publishes them as a pull request; Attention-Matters pushes the expiry dates of keys, names and dates only, and fetches the daily totals of the web analytics ([ADR-0040](adr/0040-daily-report-of-web-analytics.md)) | Data flow | GitHub Actions → tailnet → home network |
@@ -106,6 +107,7 @@ flowchart LR
 | T29 | F20 | I | Copies of the databases are read at the storage provider or on the way. | medium | They hold personal data of the applications' users. |
 | T30 | F20 | T, D | Copies are deleted or replaced, or the copying stops unnoticed, so that a rebuilt server comes back without its data or with false data. | medium | A rebuilt server loads the latest copy without a human step. |
 | T31 | F20 | I, E | An application or another workload in the cluster reads the data of a different application. | medium | All applications share one Postgres instance. |
+| T32 | F21 | D, T | Visitors or scripts fill the open demo with records or text, to exhaust the server or to show their text to others. | low | The demo accepts typed text from anyone. |
 | T12 | F12 | E | CI changes its own permissions in AWS. | medium | The bootstrap role holds IAM rights. |
 | T13 | F3 | I | The OpenAI API key is read from the cluster or from Git. | medium | Paid key; leakage costs money. |
 | T14 | F4, F8 | R | A change to the cluster or the cloud cannot be traced to a person or a run. | low | Manual changes over the tailnet are technically possible. |
@@ -142,6 +144,7 @@ flowchart LR
 | T29 | mitigate | Copies are encrypted in the cluster before they leave it, with a password of their own that exists only encrypted for the platform key, and travel over SSH to a host whose key is compared with the published fingerprint. The access is a sub-account that sees only its own folder. | [`remote.sh`](../../platform/database/scripts/remote.sh), [`encrypt_database_secrets.sh`](../../tools/encrypt_database_secrets.sh) |
 | T30 | mitigate | An alert fires when the latest copy is older than two hours. The storage box keeps weekly snapshots that the sub-account cannot delete, and a second place will fetch a copy every day (ADR-0043, planned). A database that cannot read the storage box does not start empty. The restore is rehearsed with every rehearsal of the rebuild. | [`database.yaml`](../../monitoring/grafana/provisioning/alerting/database.yaml), [runbook](../runbooks/database.md) |
 | T31 | mitigate | Every application has a user and a database of its own; a network policy lets only the named applications and the two jobs reach Postgres, and each application is added by a pull request. | [`network-policy.yaml`](../../platform/database/network-policy.yaml), [`roles.yaml`](../../platform/database/roles.yaml) |
+| T32 | mitigate | The demo holds invented records only and has no database, no key and no secret; a network policy lets it reach nothing. A visitor's text stays in that visitor's copy, which ends after one hour; the number of copies and the memory of the pod are limited. | [`apps/klarflux-demo`](../../apps/klarflux-demo), klarflux `hosted/public_demo.py` |
 | T12 | mitigate | Separate role trusted only for the environment `bootstrap`, which needs the owner's approval and runs on `main` only; plan and apply are separate runs. | [ADR-0031](adr/0031-aws-bootstrap-through-oidc-with-owner-approval.md), [`bootstrap_role.tf`](../../infra/aws-bootstrap/bootstrap_role.tf) |
 | T13 | mitigate | Stored encrypted with SOPS, delivered as an environment variable, plain value only in the environment `production`; the key has a spend limit at OpenAI. | [`apps/dogbot/secret.sops.yaml`](../../apps/dogbot/secret.sops.yaml), [`encrypt-secrets.yml`](../../.github/workflows/encrypt-secrets.yml) |
 | T14 | mitigate | Every intended change is a commit on `main` or a logged workflow run; KMS use is in CloudTrail; Flux reverts drift of the objects it manages. Known limit: commands over Tailscale SSH are not recorded centrally. | Git history, workflow logs, [ADR-0017](adr/0017-gitops-with-flux-and-sops.md) |

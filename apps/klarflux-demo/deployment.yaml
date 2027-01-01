@@ -1,0 +1,76 @@
+# The open demo of klarflux: the hosted application without a sign-in, on
+# invented records that live in memory. It has no database, no key and no
+# secret, and it calls no model. A restart starts it from the same records.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: klarflux-demo
+  namespace: klarflux-demo
+  annotations:
+    checkov.io/skip1: CKV_K8S_14=The tag is set by kustomize (images in kustomization.yaml)
+    checkov.io/skip2: CKV_K8S_43=Tags are immutable and bumped by pull request; a digest would hide the version (ADR-0017)
+    checkov.io/skip3: CKV_K8S_15=The tag never changes its content, so a restart may use the image already on the node and does not depend on the registry
+spec:
+  replicas: 1
+  # The records live in the one pod: the old one stops before the new one starts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: klarflux-demo
+  template:
+    metadata:
+      labels:
+        app: klarflux-demo
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: klarflux-demo
+          image: ghcr.io/attentionmatters-dev/klarflux
+          imagePullPolicy: IfNotPresent
+          command:
+            - uvicorn
+            - --factory
+            - klarflux.hosted.public_demo:app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --no-server-header
+          ports:
+            - name: http
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

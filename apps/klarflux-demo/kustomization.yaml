@@ -1,0 +1,14 @@
+# The open demo of klarflux (attentionmatters-dev/klarflux): the image of the
+# hosted application, started on invented records without a sign-in.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: klarflux-demo
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - network-policy.yaml
+  - ingress.yaml
+images:
+  - name: ghcr.io/attentionmatters-dev/klarflux
+    newTag: main-20270101001122-bc372eb

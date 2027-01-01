@@ -1,0 +1,26 @@
+# The open demo on demo.klarflux.de over HTTPS (ADR-0018). No sign-in: it
+# shows invented records only.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: klarflux-demo
+  namespace: klarflux-demo
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - demo.klarflux.de
+      secretName: demo-klarflux-de-tls
+  rules:
+    - host: demo.klarflux.de
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: klarflux-demo
+                port:
+                  name: http
