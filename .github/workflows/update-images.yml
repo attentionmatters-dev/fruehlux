@@ -11,6 +11,12 @@ on:
   schedule:
     - cron: "22 * * * *"
   workflow_dispatch:
+  # A merged image update starts the next look at once. Two images published
+  # shortly after each other otherwise leave the second pull request in conflict
+  # with the first until the hourly run.
+  push:
+    branches: [main]
+    paths: ["apps/*/kustomization.yaml"]
 
 permissions:
   contents: read

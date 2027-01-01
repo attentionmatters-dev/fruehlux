@@ -28,7 +28,9 @@ def git(cwd: Path, *args: str) -> str:
     ).stdout
 
 
-def run(tmp_path: Path, *, branch_exists: bool, states: str = "") -> tuple[str, str]:
+def run(
+    tmp_path: Path, *, branch_exists: bool, states: str = "", main_moved: bool = False
+) -> tuple[str, str]:
     """Runs the script on a changed checkout; returns its output and the gh calls."""
     remote, work, bin_dir = (tmp_path / n for n in ("remote", "work", "bin"))
     for folder in (remote, work, bin_dir):
@@ -42,6 +44,15 @@ def run(tmp_path: Path, *, branch_exists: bool, states: str = "") -> tuple[str, 
     git(work, "push", "-q", "origin", "main")
     if branch_exists:
         git(work, "push", "-q", "origin", "main:bot/x")
+    if main_moved:
+        # The branch was built on the first main; main then changed the same file.
+        (work / "file").write_text("older", encoding="utf-8")
+        git(work, "commit", "-q", "-am", "older change")
+        git(work, "push", "-q", "-f", "origin", "HEAD:bot/x")
+        git(work, "reset", "-q", "--hard", "HEAD~1")
+        (work / "file").write_text("between", encoding="utf-8")
+        git(work, "commit", "-q", "-am", "main moved")
+        git(work, "push", "-q", "origin", "main")
     (work / "file").write_text("new", encoding="utf-8")
     (bin_dir / "gh").write_text(GH, encoding="utf-8")
     (bin_dir / "gh").chmod(0o755)
@@ -112,3 +123,16 @@ def test_lost_auto_merge_is_turned_on_again(tmp_path: Path) -> None:
     output, calls = run(tmp_path, branch_exists=True, states="OPEN\t2\tMERGEABLE\tfalse\n")
     assert "auto-merge" in output
     assert calls == "pr list\npr merge\n"
+
+
+@pytest.mark.parametrize("mergeable", ["UNKNOWN", "MERGEABLE"])
+def test_pull_request_behind_a_change_of_the_same_file_is_renewed(
+    tmp_path: Path, mergeable: str
+) -> None:
+    states = f"OPEN\t2\t{mergeable}\ttrue\n"
+    output, calls = run(tmp_path, branch_exists=True, states=states, main_moved=True)
+    assert "renewing" in output
+    assert calls == "pr list\n"
+    remote = tmp_path / "remote"
+    assert git(remote, "show", "bot/x:file") == "new"
+    assert git(remote, "rev-parse", "bot/x~1") == git(remote, "rev-parse", "main")
