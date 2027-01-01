@@ -18,9 +18,9 @@ The platform's sign-in ([ADR-0041](../architecture/adr/0041-platform-sign-in-wit
 
 ## How it works
 
-- **A request:** Traefik asks the sign-in before every request to a protected route. A signed-in visitor passes, and the application receives the verified address in the header `X-Auth-Request-Email`; anyone else is sent to Google and comes back to `/oauth2/callback` under the same domain.
+- **A request:** Traefik asks the sign-in before every request to a protected route. A signed-in visitor passes, and the application receives the verified address in the header `X-Auth-Request-Email`; anyone else sees the start page (`platform/sign-in/pages/sign_in.html`) with a link to the open demo and a button that leads to Google and back to `/oauth2/callback` under the same domain. After a change to the page, set the annotation `fruehlux/start-page` in `oauth2-proxy.yaml` to the value the failing test names, so that the pod restarts and reads it.
 - **Who may use an application:** any Google account passes the sign-in. The application compares the address with its own list; klarflux reads it from `KLARFLUX_INVITED`.
-- **A further application:** add its domain as a rule in `platform/sign-in/ingress.yaml`, its redirect address to the OAuth client, and the annotation `traefik.ingress.kubernetes.io/router.middlewares: sign-in-google@kubernetescrd` to its route.
+- **A further application:** the start page names klarflux, so give it a page of its own first; then add its domain as a rule in `platform/sign-in/ingress.yaml`, its redirect address to the OAuth client, and the annotation `traefik.ingress.kubernetes.io/router.middlewares: sign-in-google@kubernetescrd` to its route.
 - **New secrets:** every run of *Encrypt secrets* creates a new cookie secret, so everyone signs in again.
 
 ## Typical failures
