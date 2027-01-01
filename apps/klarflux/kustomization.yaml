@@ -16,4 +16,4 @@ resources:
   - run.yaml
 images:
   - name: ghcr.io/attentionmatters-dev/klarflux
-    newTag: main-20270101112650-cdd75b6
+    newTag: main-20270101124604-5c49b90
