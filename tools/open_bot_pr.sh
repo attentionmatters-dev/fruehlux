@@ -17,6 +17,17 @@ commit_changes() {
     commit -q -m "$title"
 }
 
+# True when main changed one of the files of this change after the branch was
+# built: its pull request then conflicts, or would bring back an older state.
+# GitHub reports a conflict late or as unknown, so this does not wait for it.
+outdated() {
+  local files
+  mapfile -t files < <(git status --porcelain | cut -c4-)
+  git fetch -q --depth 2 origin "$branch" || return 1
+  git rev-parse -q --verify 'FETCH_HEAD~1' >/dev/null || return 1
+  ! git diff --quiet 'FETCH_HEAD~1' HEAD -- "${files[@]}"
+}
+
 if [ -z "$(git status --porcelain)" ]; then
   echo "No changes."
   exit 0
@@ -30,7 +41,7 @@ if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
     echo "Branch $branch exists already; its pull request #$number is still open."
     # Another pull request changed the same lines first. The branch belongs to the
     # bot, so it is built again from the current main.
-    if [ "$mergeable" = "CONFLICTING" ]; then
+    if [ "$mergeable" = "CONFLICTING" ] || outdated; then
       echo "::warning::Pull request #$number conflicts with main; renewing its branch."
       git switch -q -c "$branch"
       commit_changes
