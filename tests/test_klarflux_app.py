@@ -43,6 +43,19 @@ def test_every_route_to_klarflux_passes_the_sign_in() -> None:
     assert middleware["spec"]["forwardAuth"]["authResponseHeaders"] == ["X-Auth-Request-Email"]
 
 
+def test_only_the_alert_inbox_is_reachable_without_the_sign_in() -> None:
+    middleware, ingress = documents(APP / "alerts.yaml")
+    assert middleware["spec"]["headers"]["customRequestHeaders"] == {"X-Auth-Request-Email": ""}
+    name = f"{middleware['metadata']['namespace']}-{middleware['metadata']['name']}@kubernetescrd"
+    annotations = ingress["metadata"]["annotations"]
+    assert annotations == {"traefik.ingress.kubernetes.io/router.middlewares": name}
+    (rule,) = ingress["spec"]["rules"]
+    assert rule["host"] == HOST
+    assert [(p["path"], p["pathType"]) for p in rule["http"]["paths"]] == [
+        ("/inbound/alerts", "Exact")
+    ]
+
+
 def test_the_sign_in_answers_under_the_domain_of_the_application() -> None:
     ingress = one(SIGN_IN / "ingress.yaml")
     (rule,) = ingress["spec"]["rules"]
@@ -149,6 +162,22 @@ def test_the_klarflux_script_gives_app_and_database_the_same_password(tmp_path: 
     listed = yaml.safe_load((work / "apps/klarflux/kustomization.yaml").read_text())["resources"]
     assert {"secret.sops.yaml", "database.sops.yaml"} <= set(listed)
     assert 'secrets-updated: "never"' not in (work / "apps/klarflux/deployment.yaml").read_text()
+
+
+def test_the_alerts_go_to_the_first_invited_address(tmp_path: Path) -> None:
+    script = "encrypt_klarflux_secrets.sh"
+    short = run(tmp_path, script, KLARFLUX_INVITED="a@example.org", KLARFLUX_ALERTS_TOKEN="x" * 31)
+    assert short.returncode != 0
+    result = run(
+        tmp_path,
+        "encrypt_klarflux_secrets.sh",
+        KLARFLUX_INVITED="a@example.org,b@example.org",
+        KLARFLUX_ALERTS_TOKEN="x" * 32,
+    )
+    assert result.returncode == 0, result.stderr
+    secret = plain(tmp_path / "repo" / "apps/klarflux/secret.sops.yaml")["stringData"]
+    assert secret["KLARFLUX_ALERTS_TOKEN"] == "x" * 32
+    assert secret["KLARFLUX_ALERTS_USER"] == "a@example.org"
 
 
 def test_the_database_password_survives_a_second_run(tmp_path: Path) -> None:
