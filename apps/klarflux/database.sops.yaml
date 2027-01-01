@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: klarflux-database
+    namespace: klarflux
+type: Opaque
+stringData:
+    KLARFLUX_DATABASE_URL: ENC[AES256_GCM,data:E855/9Sf1cW9G0STA6R/iAyYPy2Tsh+j+Q5HaIfpQpLmhdiC4SFr1XOMgcYMV8cdekYQ1UCBS4/DkRS7mpTKuJSxfhBRZQ4LQEuPehfQEUlmEqI7DlAarR9NAw/MIutOW5MKgAEy5bzmL/L0Eaeynwu/QYi1xDznex4cZwfC,iv:rYMISgMI4xiiAiQjQm5h/OmrV1uvio+dyQ7/q8NoDMQ=,tag:x7p8PXhUbkW64DhpHhh6gQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBDenUwbUE4aFU3THNXcGNw
+            bVdaeXYyblFPdllCRm1tTUNKelF0Q1JtRnc4CnNKL0JsUktWTmptQkNKNHhTcDFv
+            SE5Uay9ub3NpK1BlNkNlS3lJdklKNjQKLS0tIHlpSEVPaHhHa1NCdnVLM0hjekNC
+            Q3didjgxNFo3YXZ4SW1EV0NQTVoyTDAKGPVuZ+iF8YYVmSTgkxXyQ5yokAnSgiD2
+            6ZNE6MnS+njmNfw7gdcmAEQ2vAep8/Vp1Etxa43sD/vJRQy9lowPzA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age16fwcpvrrkxfh5f3fsszd6xpqpgpp5yqgryl6m0y4tgvu4v6ztczqcgrtjt
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2027-01-01T01:14:19Z"
+    mac: ENC[AES256_GCM,data:gW5PwLKerUnXdbC5cGr8xEAXGCKMOcEhdG7IAohxNwJv9VPjqJadaph15dT8X/R6OjXYB3dn+j9H48lXC7sfOyhjxk6GNqlqGBJ2rDOWNMMtpRuX5JKAzjkidA8ZTTdmYnmp1QW97zMNhGbENwABvL9DL4dm1XSUw+d7/wwclwM=,iv:bt0YDDkDXhPmJJHsMBtdN3Ld+ov7B3fPx3o2+BqhzjE=,tag:lGY95sK3Y/lNRGXAk0ZzbA==,type:str]
+    version: 3.13.3

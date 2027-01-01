@@ -16,7 +16,7 @@ spec:
       labels:
         app: roles
       annotations:
-        fruehlux/secrets-updated: "never"
+        fruehlux/secrets-updated: "2027-01-01T01:14:19Z"
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
