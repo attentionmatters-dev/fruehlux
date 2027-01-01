@@ -184,3 +184,21 @@ def test_the_address_is_probed_at_the_page_a_visitor_reaches_without_signing_in(
     config = yaml.safe_load((REPO / "monitoring" / "prometheus" / "prometheus.yml").read_text())
     (job,) = [job for job in config["scrape_configs"] if job["job_name"] == "blackbox-https"]
     assert f"https://{HOST}/oauth2/sign_in" in job["static_configs"][0]["targets"]
+
+
+def test_the_run_uses_the_image_of_the_application_and_nothing_reaches_it() -> None:
+    job, policy = documents(APP / "run.yaml")
+    assert (job["kind"], job["spec"]["concurrencyPolicy"]) == ("CronJob", "Forbid")
+    assert job["spec"]["schedule"] == "0 6,12,18 * * *"
+    assert job["spec"]["timeZone"] == "Europe/Berlin"
+    template = job["spec"]["jobTemplate"]["spec"]["template"]
+    (container,) = template["spec"]["containers"]
+    app = one(APP / "deployment.yaml")["spec"]["template"]["spec"]["containers"][0]
+    assert container["image"] == app["image"]
+    assert container["envFrom"] == app["envFrom"]
+    assert container["command"] == ["python", "-m", "klarflux.hosted.job"]
+    assert container["securityContext"]["readOnlyRootFilesystem"] is True
+    assert template["spec"]["automountServiceAccountToken"] is False
+    assert policy["spec"]["podSelector"]["matchLabels"] == template["metadata"]["labels"]
+    assert set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
+    assert "ingress" not in policy["spec"]

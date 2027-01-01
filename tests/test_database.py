@@ -85,6 +85,10 @@ def test_only_the_jobs_and_named_applications_reach_postgres() -> None:
             "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "klarflux"}},
             "podSelector": {"matchLabels": {"app": "klarflux"}},
         },
+        {
+            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "klarflux"}},
+            "podSelector": {"matchLabels": {"app": "klarflux-run"}},
+        },
     ]
     assert set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
 

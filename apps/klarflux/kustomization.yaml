@@ -12,6 +12,7 @@ resources:
   - database.sops.yaml
   - secret.sops.yaml
   - ingress.yaml
+  - run.yaml
 images:
   - name: ghcr.io/attentionmatters-dev/klarflux
     newTag: main-20270101084532-4478327
