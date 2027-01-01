@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: role-klarflux
+    namespace: database
+type: Opaque
+stringData:
+    klarflux: ENC[AES256_GCM,data:sCbnOsq0Qon2gvnxCN9wlaB6es2dcX0NFlUE6HaXaLl6qfnK2fJIdzY7/bTHT8vgflwHqBs545QxUide4jn0Hw==,iv:PbX7qRuuVekWv9ThlvSdVuOKG6p3hD8BWLfgnvSIMtg=,tag:5JX4B+wrcCDkuZ5YPM8ZxQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA3RHBTSjlzaUFPNzRVSUNk
+            WjFRN0FtZ3dJWFRzNERjS3ppRW1SZEJtYm40CnJYR2owMHhLMkFCMnhRV3hVekY3
+            RWhIVUJhTVd0M2loMElPZWVQSTdzZ2MKLS0tIFpLTFhmMGp2QWsxdmp3dTFGSmd5
+            bHpmWldhUlY1aXpjWEVqS1g5WGJ4TjQKGIZHHQ5t47pKxA+AFCR+dqKWl4wdlgC2
+            kJ2JyBQRd/69cdDZSYiHnavtOXq96nPqWA3+El1WOO3yND1XNwyONw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age16fwcpvrrkxfh5f3fsszd6xpqpgpp5yqgryl6m0y4tgvu4v6ztczqcgrtjt
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2027-01-01T01:14:19Z"
+    mac: ENC[AES256_GCM,data:qbBAkhsAtwHntLAt/p2He30OTxPE/PXEJFiWmcuJQQFHUBPGXB6Lv2H1sZ+bTV1hzwLsxX+rqoelvnjrqskVgAA4marIPiPRtMuuJz37I9ydqzDFZu1DrwLVOb4761l2GYVyuvg+MHELLYx8gf5onNbuBCNCIhf+iqaT2CAkbkA=,iv:X2a+Gm0Q1QK4Zau0ezgSmqaK2l2vg0oim/g1HtbP3m8=,tag:7cPb5QUDlJFsc14nA+VBvQ==,type:str]
+    version: 3.13.3

@@ -11,6 +11,7 @@ resources:
   - roles.yaml
   - rehearsal.yaml
   - network-policy.yaml
+  - role-klarflux.sops.yaml
   - keys.sops.yaml
   - storage-box.sops.yaml
 configMapGenerator:

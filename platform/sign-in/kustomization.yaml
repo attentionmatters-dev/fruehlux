@@ -10,6 +10,7 @@ resources:
   - middleware.yaml
   - ingress.yaml
   - network-policy.yaml
+  - secret.sops.yaml
 # A fixed name, because the release above names the config map in its values,
 # where kustomize does not follow a hashed name.
 configMapGenerator:
