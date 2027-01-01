@@ -28,6 +28,7 @@ jobs:
         include:
           - { app: dogbot, name: DogBot, repository: attentionmatters-dev/dogbot }
           - { app: sites, name: landing pages, repository: attentionmatters-dev/sites }
+          - { app: klarflux-demo, name: klarflux demo, repository: attentionmatters-dev/klarflux }
     concurrency:
       group: update-${{ matrix.app }}
     steps:
