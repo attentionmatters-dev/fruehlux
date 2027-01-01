@@ -242,3 +242,35 @@ groups:
             type: gt
             params:
             - 26
+  - uid: klarflux-app-run-late
+    title: Klarflux app run failing
+    condition: B
+    for: 0s
+    # No data means that the application is not delivered; a failed delivery
+    # has its own alert.
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: The hosted klarflux has not finished a run for more than 14 hours.
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 900
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        # A job that never succeeded counts from its creation.
+        expr: time() - (max(kube_cronjob_status_last_successful_time{cluster="fruehlux",namespace="klarflux",cronjob="run"}) or max(kube_cronjob_created{cluster="fruehlux",namespace="klarflux",cronjob="run"}))
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 50400

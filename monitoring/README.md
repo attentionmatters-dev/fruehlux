@@ -83,6 +83,7 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` (platf
 | WuffChat evaluation overdue | the weekly evaluation has not reported for more than eight days, or its data has been missing entirely for an hour |
 | Klarflux daily run missing | the daily run has not pushed its figures for more than 26 hours (failed or not started), or they have been missing entirely for an hour |
 | Web analytics clean-up overdue | deletion after 90 days and the dump have not succeeded for more than 26 hours, or their data has been missing entirely for an hour |
+| Klarflux app run failing | the scheduled run of the hosted klarflux has not finished without an error for more than 14 hours, or never within 14 hours of its creation |
 | Klarflux sorted out too many wrongly | the latest weekly sample found more than 1 in 20 postings sorted out wrongly (klarflux quality goal Q6) |
 
 What each alert means and what to do about it is in the [alert runbook](../docs/runbooks/alerts.md); a new rule needs an entry there, a test checks it.

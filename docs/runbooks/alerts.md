@@ -137,6 +137,12 @@ The cluster changes only through Git. No step below edits it by hand.
 - **Meaning:** no successful daily run for more than 26 hours; new postings are not found.
 - **Check and remedy:** the [runbook of Klarflux](https://github.com/attentionmatters-dev/klarflux/blob/main/docs/operations/runbook.md#daily-check), steps 1 to 3. If the run itself succeeded, only the push of the figures failed: look at the job *Push outcome figures*.
 
+### Klarflux app run failing
+
+- **Meaning:** the scheduled run of the hosted klarflux (`apps/klarflux/run.yaml`, at 6, 12 and 18 o'clock) has not finished without an error for more than 14 hours; the application shows no new postings.
+- **Check:** was the application, its secrets or the database changed before the last good run? The page *Läufe* of the application shows the owner what the last run reported. **Owner:** `kubectl -n klarflux logs -l app=klarflux-run --tail=20` names the error type, never content.
+- **Remedy:** revert the change. A model key that expired or a budget that is used up: see the key list and the spending limit of the workspace. The next scheduled run clears the alert.
+
 ### Klarflux sorted out too many wrongly
 
 - **Meaning:** the weekly sample found more than 1 in 20 postings sorted out wrongly. No outage.
