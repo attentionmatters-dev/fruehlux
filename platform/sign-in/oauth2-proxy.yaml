@@ -36,21 +36,37 @@ spec:
       existingSecret: oauth2-proxy
       # Traefik asks before every request to a protected route: a signed-in
       # visitor gets 202 and the address in X-Auth-Request-Email, anyone else
-      # is sent to Google. The address of the callback follows the host of the
-      # request, so each protected application signs in under its own domain.
+      # sees the start page (pages/sign_in.html) with two ways on: the open
+      # demo, or the sign-in with Google. The address of the callback follows
+      # the host of the request, so each protected application signs in under
+      # its own domain. The start page names klarflux, the only application
+      # behind the sign-in; a second one needs a page of its own.
       configFile: |-
         provider = "google"
         email_domains = [ "*" ]
         upstreams = [ "static://202" ]
         reverse_proxy = true
         set_xauthrequest = true
-        skip_provider_button = true
+        skip_provider_button = false
+        custom_templates_dir = "/pages"
         cookie_secure = true
         cookie_httponly = true
         cookie_samesite = "lax"
+    extraVolumes:
+      - name: pages
+        configMap:
+          name: sign-in-pages
+    extraVolumeMounts:
+      - name: pages
+        mountPath: /pages
+        readOnly: true
     metrics:
       enabled: false
     podAnnotations:
       # Set by tools/encrypt_sign_in_secrets.sh with every new secret: the pod
       # restarts and reads the new values.
       fruehlux/secrets-updated: "never"
+      # The first characters of the SHA-256 of pages/sign_in.html: oauth2-proxy
+      # reads the page once at its start, so a changed page needs a new pod.
+      # A test keeps this value and the file together.
+      fruehlux/start-page: "82ff168ff729"
