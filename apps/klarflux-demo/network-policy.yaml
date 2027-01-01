@@ -1,0 +1,23 @@
+# The demo is reached by the ingress only and reaches nothing: no database,
+# no model API, no other application.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: klarflux-demo
+  namespace: klarflux-demo
+spec:
+  podSelector:
+    matchLabels:
+      app: klarflux-demo
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - {port: 8000, protocol: TCP}
+  egress: []

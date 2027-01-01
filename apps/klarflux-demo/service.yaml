@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: klarflux-demo
+  namespace: klarflux-demo
+spec:
+  selector:
+    app: klarflux-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

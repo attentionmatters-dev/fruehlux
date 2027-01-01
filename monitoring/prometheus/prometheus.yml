@@ -27,6 +27,7 @@ scrape_configs:
           - https://attentionmatters.dev/
           - https://wuffchat.de/
           - https://app.wuffchat.de/healthz
+          - https://demo.klarflux.de/healthz
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
