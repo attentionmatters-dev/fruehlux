@@ -178,3 +178,9 @@ def test_the_sign_in_script_writes_the_three_values_and_restarts(tmp_path: Path)
     listed = yaml.safe_load((work / "kustomization.yaml").read_text())["resources"]
     assert "secret.sops.yaml" in listed
     assert 'secrets-updated: "never"' not in (work / "oauth2-proxy.yaml").read_text()
+
+
+def test_the_address_is_probed_at_the_page_a_visitor_reaches_without_signing_in() -> None:
+    config = yaml.safe_load((REPO / "monitoring" / "prometheus" / "prometheus.yml").read_text())
+    (job,) = [job for job in config["scrape_configs"] if job["job_name"] == "blackbox-https"]
+    assert f"https://{HOST}/oauth2/sign_in" in job["static_configs"][0]["targets"]

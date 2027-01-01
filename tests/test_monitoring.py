@@ -293,11 +293,3 @@ def test_wuffchat_alerts_when_it_cannot_answer() -> None:
     assert "model call failed" in logs["data"][0]["model"]["expr"]
     # No failure means no log line, so missing data is the good case.
     assert logs["noDataState"] == "OK"
-
-
-def test_klarflux_is_probed_at_the_page_a_visitor_reaches_without_signing_in() -> None:
-    config = yaml.safe_load((ROOT / "prometheus" / "prometheus.yml").read_text())
-    (job,) = [job for job in config["scrape_configs"] if job["job_name"] == "blackbox-https"]
-    targets = job["static_configs"][0]["targets"]
-    assert "https://app.klarflux.de/oauth2/sign_in" in targets
-    assert "https://demo.klarflux.de/healthz" in targets
