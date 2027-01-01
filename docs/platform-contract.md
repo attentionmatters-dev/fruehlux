@@ -16,7 +16,7 @@ Guiding rule: **the platform provides what every application needs in the same w
 | Domain, TLS, routing | DNS records, certificates (Let's Encrypt), routing by host name, HTTP→HTTPS, `www` redirect (ADR-0018) | Names its domain and the paths it serves |
 | Security headers | HSTS, `nosniff`, referrer policy, frame protection on every route | Its own Content-Security-Policy, if it serves HTML |
 | Access before release | – (no platform login since ADR-0032; an application that must stay closed protects itself or waits with its route) | Decides when its route goes public |
-| Sign-in of users (ADR-0041, planned) | One sign-in component for all applications: proves who a visitor is (Google account, verified e-mail address) | Opts in on its route; decides who is invited and what a signed-in person may see |
+| Sign-in of users (ADR-0041) | One sign-in component for all applications: proves who a visitor is (Google account, verified e-mail address) | Opts in on its route; decides who is invited and what a signed-in person may see |
 | Abuse protection | Later a coarse rate limit per client address at the ingress | Its own business limits (messages, size, cost per day), because only it knows its costs |
 | Health | Uses the health endpoint for readiness and liveness; an availability check from outside and an alert (story 8) | Provides a cheap health endpoint that calls no paid service |
 | Logs and metrics | Collects standard output of every application, dashboards, alerts (story 8); deletes every log after 14 days (ADR-0021) | Logs to standard output, without secrets or personal data |
