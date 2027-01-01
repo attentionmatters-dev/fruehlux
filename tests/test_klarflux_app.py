@@ -176,11 +176,13 @@ def test_the_alerts_go_to_the_first_invited_address(tmp_path: Path) -> None:
         "encrypt_klarflux_secrets.sh",
         KLARFLUX_INVITED="a@example.org,b@example.org",
         KLARFLUX_ALERTS_TOKEN="x" * 32,
+        KLARFLUX_ORS_API_KEY="route-key",
     )
     assert result.returncode == 0, result.stderr
     secret = plain(tmp_path / "repo" / "apps/klarflux/secret.sops.yaml")["stringData"]
     assert secret["KLARFLUX_ALERTS_TOKEN"] == "x" * 32
     assert secret["KLARFLUX_ALERTS_USER"] == "a@example.org"
+    assert secret["KLARFLUX_ORS_API_KEY"] == "route-key"
 
 
 def test_the_database_password_survives_a_second_run(tmp_path: Path) -> None:

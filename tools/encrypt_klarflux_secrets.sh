@@ -46,6 +46,9 @@ YAML
   if [ -n "${KLARFLUX_ANTHROPIC_API_KEY:-}" ]; then
     echo "  KLARFLUX_ANTHROPIC_API_KEY: $(quoted "$KLARFLUX_ANTHROPIC_API_KEY")"
   fi
+  if [ -n "${KLARFLUX_ORS_API_KEY:-}" ]; then
+    echo "  KLARFLUX_ORS_API_KEY: $(quoted "$KLARFLUX_ORS_API_KEY")"
+  fi
   if [ -n "${KLARFLUX_ALERTS_TOKEN:-}" ]; then
     echo "  KLARFLUX_ALERTS_TOKEN: $(quoted "$KLARFLUX_ALERTS_TOKEN")"
     echo "  KLARFLUX_ALERTS_USER: $(quoted "${KLARFLUX_INVITED%%,*}")"
