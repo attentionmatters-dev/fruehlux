@@ -231,3 +231,16 @@ def test_the_run_uses_the_image_of_the_application_and_nothing_reaches_it() -> N
     assert policy["spec"]["podSelector"]["matchLabels"] == template["metadata"]["labels"]
     assert set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
     assert "ingress" not in policy["spec"]
+
+
+def test_a_run_that_keeps_failing_alerts_after_the_longest_gap_of_the_schedule() -> None:
+    path = REPO / "monitoring/grafana/provisioning/alerting/applications.yaml"
+    rules = yaml.safe_load(path.read_text(encoding="utf-8"))["groups"]
+    rule = next(r for g in rules for r in g["rules"] if r["uid"] == "klarflux-app-run-late")
+    (job, _policy) = documents(APP / "run.yaml")
+    expr = rule["data"][0]["model"]["expr"]
+    assert f'namespace="{job["metadata"]["namespace"]}"' in expr
+    assert f'cronjob="{job["metadata"]["name"]}"' in expr
+    assert "or max(kube_cronjob_created" in expr
+    # The longest gap between two runs is twelve hours, from 18 to 6 o'clock.
+    assert rule["data"][1]["model"]["conditions"][0]["evaluator"]["params"] == [14 * 3600]
