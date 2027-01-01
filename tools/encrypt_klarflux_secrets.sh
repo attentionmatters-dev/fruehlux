@@ -8,6 +8,9 @@
 #                               separated by commas
 #   KLARFLUX_ANTHROPIC_API_KEY  optional: the model key; without it the
 #                               application runs without its AI steps
+#   KLARFLUX_ALERTS_TOKEN       optional: what the owner's alert export proves
+#                               itself with, at least 32 characters; its
+#                               alerts go to the first invited address
 # Writes:
 #   apps/klarflux/secret.sops.yaml             the values above; every run
 #   apps/klarflux/database.sops.yaml           the address of its database, and
@@ -19,6 +22,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${KLARFLUX_INVITED:?}"
+if [ -n "${KLARFLUX_ALERTS_TOKEN:-}" ] && [ "${#KLARFLUX_ALERTS_TOKEN}" -lt 32 ]; then
+  echo "KLARFLUX_ALERTS_TOKEN needs at least 32 characters." >&2
+  exit 1
+fi
 
 app=apps/klarflux
 database=platform/database
@@ -38,6 +45,10 @@ stringData:
 YAML
   if [ -n "${KLARFLUX_ANTHROPIC_API_KEY:-}" ]; then
     echo "  KLARFLUX_ANTHROPIC_API_KEY: $(quoted "$KLARFLUX_ANTHROPIC_API_KEY")"
+  fi
+  if [ -n "${KLARFLUX_ALERTS_TOKEN:-}" ]; then
+    echo "  KLARFLUX_ALERTS_TOKEN: $(quoted "$KLARFLUX_ALERTS_TOKEN")"
+    echo "  KLARFLUX_ALERTS_USER: $(quoted "${KLARFLUX_INVITED%%,*}")"
   fi
 } > "$plain/secret.sops.yaml"
 encrypt "$app" secret.sops.yaml

@@ -1,0 +1,38 @@
+# The one route to klarflux that does not pass the sign-in: the owner's alert
+# export delivers here and proves itself with a token the application checks
+# (klarflux #439). The path is exact, so nothing else is reachable this way,
+# and the middleware removes the identity header, which only the sign-in may set.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: no-identity
+  namespace: klarflux
+spec:
+  headers:
+    customRequestHeaders:
+      X-Auth-Request-Email: ""
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: klarflux-alerts
+  namespace: klarflux
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: klarflux-no-identity@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - app.klarflux.de
+      secretName: app-klarflux-de-tls
+  rules:
+    - host: app.klarflux.de
+      http:
+        paths:
+          - path: /inbound/alerts
+            pathType: Exact
+            backend:
+              service:
+                name: klarflux
+                port:
+                  name: http
