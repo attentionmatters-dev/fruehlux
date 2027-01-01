@@ -11,4 +11,4 @@ resources:
   - ingress.yaml
 images:
   - name: ghcr.io/attentionmatters-dev/klarflux
-    newTag: main-20270101002801-8da5c6f
+    newTag: main-20270101003631-4c8c6da
