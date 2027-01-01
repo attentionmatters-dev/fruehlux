@@ -28,6 +28,9 @@ scrape_configs:
           - https://wuffchat.de/
           - https://app.wuffchat.de/healthz
           - https://demo.klarflux.de/healthz
+          # klarflux is behind the sign-in: its start page answers for the
+          # address, the certificate and the sign-in.
+          - https://app.klarflux.de/oauth2/sign_in
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
