@@ -1,5 +1,7 @@
 # fruehlux
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/attentionmatters-dev/fruehlux/badge)](https://scorecard.dev/viewer/?uri=github.com/attentionmatters-dev/fruehlux)
+
 fruehlux is a small Kubernetes platform built from code: infrastructure, delivery and observability are automated and reproducible, and every decision is documented as an ADR.
 
 It is a learning project with a practical goal: a cloud platform of the author's own, built with infrastructure as code, on which the author's own applications run. It is not meant to be a production platform for others.
