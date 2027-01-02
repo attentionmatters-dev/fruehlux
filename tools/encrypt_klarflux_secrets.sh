@@ -11,6 +11,10 @@
 #   KLARFLUX_ALERTS_TOKEN       optional: what the owner's alert export proves
 #                               itself with, at least 32 characters; its
 #                               alerts go to the first invited address
+#   KLARFLUX_ORS_API_KEY        optional: the key of the route service for
+#                               drive times
+#   KLARFLUX_OPENAI_API_KEY     optional: the key of a second model provider
+#                               for writing application documents
 # Writes:
 #   apps/klarflux/secret.sops.yaml             the values above; every run
 #   apps/klarflux/database.sops.yaml           the address of its database, and
@@ -48,6 +52,9 @@ YAML
   fi
   if [ -n "${KLARFLUX_ORS_API_KEY:-}" ]; then
     echo "  KLARFLUX_ORS_API_KEY: $(quoted "$KLARFLUX_ORS_API_KEY")"
+  fi
+  if [ -n "${KLARFLUX_OPENAI_API_KEY:-}" ]; then
+    echo "  KLARFLUX_OPENAI_API_KEY: $(quoted "$KLARFLUX_OPENAI_API_KEY")"
   fi
   if [ -n "${KLARFLUX_ALERTS_TOKEN:-}" ]; then
     echo "  KLARFLUX_ALERTS_TOKEN: $(quoted "$KLARFLUX_ALERTS_TOKEN")"
