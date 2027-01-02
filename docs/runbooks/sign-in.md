@@ -12,7 +12,7 @@ The platform's sign-in ([ADR-0041](../architecture/adr/0041-platform-sign-in-wit
 ## One-time setup
 
 1. **Owner:** create an OAuth client of the type "web application" in the Google Cloud console, with the redirect address `https://app.klarflux.de/oauth2/callback`, and store its ID and secret as the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` of the environment `production`.
-2. **Owner:** store the e-mail addresses that may use klarflux, separated by commas, as the secret `KLARFLUX_INVITED`; optionally the model key as `KLARFLUX_ANTHROPIC_API_KEY` and the key of the route service for drive times as `KLARFLUX_ORS_API_KEY`.
+2. **Owner:** store the e-mail addresses that may use klarflux, separated by commas, as the secret `KLARFLUX_INVITED`; optionally the model key as `KLARFLUX_ANTHROPIC_API_KEY` the key of the route service for drive times as `KLARFLUX_ORS_API_KEY` and the key of a second model provider as `KLARFLUX_OPENAI_API_KEY`.
 3. Run *Actions → Encrypt secrets*. It writes the secret of the sign-in, the secrets of klarflux and, once only, the password of its database, and opens a pull request.
 4. Deliver: a pull request adds `clusters/fruehlux/sign-in.yaml` and lists `klarflux` in `apps/kustomization.yaml`.
 
